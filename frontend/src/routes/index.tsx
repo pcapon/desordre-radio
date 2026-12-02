@@ -47,7 +47,7 @@ function Home() {
       <section className="page-wrap mt-24 sm:mt-32">
         <div className="section-head">
           <h2 className="section-title">
-            Replay<sup>{String(episodes.length).padStart(2, '0')}</sup>
+            Replay
           </h2>
           <Link to="/replay" className="section-link">
             {m.home_all_replays()}
@@ -61,7 +61,7 @@ function Home() {
       <section className="page-wrap mt-24 sm:mt-32">
         <div className="section-head mb-8">
           <h2 className="section-title">
-            {m.nav_shows()}<sup>{String(shows.length).padStart(2, '0')}</sup>
+            {m.nav_shows()}
           </h2>
           <Link to="/emissions" className="section-link">
             {m.shows_all()}
@@ -79,7 +79,7 @@ function Home() {
       <section className="page-wrap mt-24 sm:mt-32">
         <div className="section-head mb-8">
           <h2 className="section-title">
-            Blog<sup>{String(articles.length).padStart(2, '0')}</sup>
+            Blog
           </h2>
           <Link to="/blog" className="section-link">
             {m.home_all_articles()}

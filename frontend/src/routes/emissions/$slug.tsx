@@ -125,7 +125,7 @@ function ShowDetail() {
       <section className="mt-24 sm:mt-32">
         <div className="section-head">
           <h2 className="section-title">
-            {m.show_replays()}<sup>{String(total).padStart(2, '0')}</sup>
+            {m.show_replays()}
           </h2>
         </div>
         {episodes.length === 0 ? (
