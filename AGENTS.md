@@ -240,7 +240,7 @@ on ports 8080/8443, then `docker compose up -d --build`, then AzuraCast settings
   design tokens + dark mode, base element styles, and classes shared across
   pages (`page-wrap`, `section-*`, `eyebrow`, `demo-button`, `prose-editorial`).
   `slice-host` is a global marker class (no styles) that makes a parent's hover
-  realign a `SlicedImage`. Keyframes in modules are renamed too: read the scoped
+  slice a `SlicedImage` (desktop; touch screens start sliced and realign in view). Keyframes in modules are renamed too: read the scoped
   name from the module (see `Wordmark.tsx`).
 
 ## Gotchas
@@ -262,6 +262,12 @@ on ports 8080/8443, then `docker compose up -d --build`, then AzuraCast settings
 - Strapi public read permissions are granted at boot in `backend/src/index.ts`.
 - Vitest skips the Nitro plugin (`process.env.VITEST` in `vite.config.ts`):
   its dev environment crashes under Vitest.
+- `SlicedImage` hover on desktop is drawn by one shared WebGL2 canvas
+  (`frontend/src/lib/glass-fx.ts`) that draws the strips as glass
+  panes with cursor parallax while hovered (prototypes: `lab/fx.html`), and
+  hides once back to the whole picture. Keep `--zoom`, `OFFSETS` and the seam in
+  sync between the CSS and the shader. It reads Strapi images as textures, so
+  `/uploads` must stay CORS-readable; otherwise the CSS transition shows alone.
 - **Never unmount or move the SoundCloud iframe in the DOM**: that reloads the
   widget and cuts playback. Only restyle/reposition its host div.
 - The seed script loads the compiled app from `backend/dist` (written by

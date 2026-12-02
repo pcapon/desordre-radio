@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Désordre — FX Lab</title>
+<!--
+  Standalone lab: hover effects for SlicedImage, one WebGL2 canvas per card.
+  Open the file directly or serve the folder (python3 -m http.server).
+  Every card uses the same hover model as frontend/src/lib/glass-fx.ts:
+  rest (whole picture) → 600ms in → held while hovered → 550ms out → rest.
+  Uniforms per effect: uK (0 rest → 1 hovered, eased), uPhase (effect
+  strength: sustain + mid-transition burst), uTime, uMouse (0..1, y down).
+-->
+<style>
+  :root {
+    --bg: #0b0b0c;
+    --fg: #f2efe9;
+    --mute: #8b8780;
+    --line: #26252a;
+    --pink: #ff3d8b;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 15px/1.45 system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    padding: 40px clamp(16px, 4vw, 56px) 120px;
+  }
+  header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 24px;
+    align-items: end;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 28px;
+    margin-bottom: 28px;
+  }
+  h1 {
+    font-size: clamp(48px, 9vw, 132px);
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  h1 span { color: var(--pink); }
+  .lede { color: var(--mute); max-width: 46ch; margin-top: 16px; }
+  .controls { display: grid; gap: 12px; justify-items: end; }
+  .label { font: 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+  .thumbs { display: flex; gap: 8px; }
+  .thumbs button {
+    width: 52px; height: 40px; padding: 0; border: 1px solid var(--line);
+    background: center / cover no-repeat; cursor: pointer; opacity: 0.55;
+    transition: opacity 0.2s, border-color 0.2s;
+  }
+  .thumbs button[aria-pressed="true"] { opacity: 1; border-color: var(--fg); }
+  .thumbs .drop {
+    background: none; color: var(--mute); font: 18px var(--mono); opacity: 1;
+  }
+  .toggle {
+    font: 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
+    background: none; color: var(--fg); border: 1px solid var(--line);
+    padding: 8px 12px; cursor: pointer;
+  }
+  .toggle[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 40px 28px;
+  }
+  .card { display: grid; gap: 14px; }
+  .frame {
+    position: relative; aspect-ratio: 4 / 3; overflow: hidden;
+    border-radius: 6px; background: #151517; cursor: crosshair;
+    outline: 1px solid transparent; outline-offset: 6px;
+    transition: outline-color 0.25s;
+  }
+  .card.selected .frame { outline-color: var(--pink); }
+  .frame canvas { display: block; width: 100%; height: 100%; }
+  .frame .err {
+    position: absolute; inset: 0; padding: 12px; overflow: auto;
+    font: 11px var(--mono); color: #ff8080; white-space: pre-wrap;
+  }
+  .meta { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: baseline; }
+  .num { font: 12px var(--mono); color: var(--mute); }
+  .name { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; text-transform: uppercase; }
+  .desc { grid-column: 2 / 4; color: var(--mute); font-size: 14px; }
+  .pick {
+    font: 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
+    background: none; color: var(--fg); border: 1px solid var(--line);
+    padding: 6px 10px; cursor: pointer;
+  }
+  .card.selected .pick { background: var(--pink); border-color: var(--pink); color: #000; }
+
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding: 14px clamp(16px, 4vw, 56px);
+    background: rgba(11, 11, 12, 0.86); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line);
+    font: 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase;
+    display: flex; justify-content: space-between; gap: 16px;
+  }
+  .bar b { color: var(--pink); font-weight: 400; }
+  body.dragging .frame { outline: 1px dashed var(--mute); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Désordre<br /><span>FX</span> Lab</h1>
+    <p class="lede">Sixteen hover effects for the sliced pictures. Hover a card to
+      play it (it holds while you stay, the cursor steers it), leave to watch it
+      settle back to order. Pick the ones you like.</p>
+  </div>
+  <div class="controls">
+    <span class="label">Picture — or drop your own</span>
+    <div class="thumbs" id="thumbs"></div>
+    <button class="toggle" id="holdAll" aria-pressed="false">Hold all</button>
+  </div>
+</header>
+
+<main class="grid" id="grid"></main>
+
+<div class="bar">
+  <span>Selected: <b id="picked">none</b></span>
+  <span id="hint">Hover = play · move = steer · leave = settle</span>
+</div>
+
+<script>
+const IMAGES = [
+  'https://picsum.photos/seed/grandbain/1200/900',
+  'https://picsum.photos/seed/ondedechoc/1200/900',
+  'https://picsum.photos/seed/nuitblanche/1200/900',
+  'https://picsum.photos/seed/manifeste/1200/900',
+  'https://picsum.photos/seed/camille/1200/900',
+]
+const IN = 600, OUT = 550, SUSTAIN = 0.55, BURST = 0.45
+const OFFSETS = [-0.11, 0.07, -0.04, 0.12, -0.08, 0, 0, 0]
+
+const PRELUDE = `#version 300 es
+precision highp float;
+uniform sampler2D uTex;
+uniform vec2 uRes, uTexSize, uMouse;
+uniform float uK, uPhase, uTime, uN;
+uniform float uOff[8];
+uniform vec2 uVel;      // smoothed cursor velocity, uv/s
+uniform float uSpr[8];  // per-strip spring offsets (cursor drag)
+out vec4 outColor;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+vec2 hash2(vec2 p) {
+  return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+             mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p *= 2.03; a *= 0.5; }
+  return s;
+}
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+float aspect() { return uRes.x / uRes.y; }
+// screen uv (0..1, y down) -> texture uv, object-fit: cover
+vec2 coverUv(vec2 u) {
+  u = clamp(u, 0.0, 1.0);
+  float a = aspect(), b = uTexSize.x / uTexSize.y;
+  if (a > b) u.y = (u.y - 0.5) * (b / a) + 0.5;
+  else u.x = (u.x - 0.5) * (a / b) + 0.5;
+  return u;
+}
+vec3 img(vec2 u) { return texture(uTex, coverUv(u)).rgb; }
+vec3 split(vec2 u, vec2 ca) { return vec3(img(u + ca).r, img(u).g, img(u - ca).b); }
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+// The brand strips: strip index from p, offset/zoom scaled by k.
+vec2 strips(vec2 q, vec2 p, float k) {
+  float fi = min(floor(p.x * uN), uN - 1.0);
+  float off = uOff[int(fi)] * k;
+  return 0.5 + (q - vec2(0.0, off) - 0.5) / mix(1.0, 1.3, k);
+}
+float seam(vec2 p, float k) {
+  float fi = floor(p.x * uN), s = p.x * uN - fi;
+  return (fi > 0.0 && s * uRes.x / uN < 1.5) ? 0.55 * k : 0.0;
+}
+`
+
+const GLASS_STRIPS = `
+// 02's shard look, but the shards are the 5 brand strips: each strip is a
+// glass piece that slides (brand offset), tilts a little, gets its own RGB
+// split and shade, with lit edges. mode = how it answers the cursor:
+// 0 push (tilt away), 1 drag (springs), 2 parallax depth, 3 accordion,
+// 4 light catch.
+vec3 glassStrips(vec2 p, int mode) {
+  float ph = uPhase, N = uN;
+  vec2 A = vec2(aspect(), 1.0);
+
+  // Strip layout: equal widths, or (accordion) the one under the cursor wider.
+  float fi = min(floor(p.x * N), N - 1.0), x0 = fi / N, w = 1.0 / N;
+  if (mode == 3) {
+    float ws[8]; float tot = 0.0;
+    for (int i = 0; i < 8; i++) {
+      float c = (float(i) + 0.5) / N, d = (c - uMouse.x) * A.x;
+      ws[i] = float(i) < N ? 1.0 + 1.5 * exp(-d * d * 10.0) * uK : 0.0;
+      tot += ws[i];
+    }
+    float acc = 0.0; fi = -1.0;
+    for (int i = 0; i < 8; i++) {
+      if (float(i) >= N) break;
+      float wi = ws[i] / tot;
+      if (fi < 0.0 && p.x < acc + wi) { fi = float(i); x0 = acc; w = wi; }
+      acc += wi;
+    }
+    if (fi < 0.0) { fi = N - 1.0; w = ws[int(N) - 1] / tot; x0 = 1.0 - w; }
+  }
+  float s = clamp((p.x - x0) / w, 0.0, 1.0);
+  int ii = int(fi);
+  vec2 h = hash2(vec2(fi, 4.2));
+  vec2 home = vec2((fi + 0.5) / N, 0.5);   // strip centre at rest
+  vec2 centre = vec2(x0 + w * 0.5, 0.5);   // strip centre now
+
+  // Content position: accordion magnifies the strip's own slice.
+  vec2 q = p;
+  if (mode == 3) q.x = home.x + (p.x - centre.x) * (1.0 / N) / w;
+
+  float dx = (home.x - uMouse.x) * A.x;
+  float near = exp(-abs(dx) * 3.0);
+  float away = dx / (abs(dx) + 0.12);
+  float ang = (h.x - 0.5) * 0.07 * uK;
+  vec2 off = vec2(0.0, uOff[ii] * uK);
+  vec2 ca = vec2((h.x - 0.5) * 0.03 + 0.006, (h.y - 0.5) * 0.01) * ph;
+
+  if (mode == 0) { ang += away * near * ph * 0.05; off.y += (h.y - 0.5) * near * ph * 0.08; }
+  if (mode == 1) {
+    off.y += uSpr[ii] * uK;
+    ang += uSpr[ii] * 0.8 * uK;
+    ca += vec2(clamp(uVel.x, -3.0, 3.0) * 0.004, uSpr[ii] * 0.35) * uK;
+  }
+  if (mode == 2) {
+    float depth = 0.25 + h.y;
+    q -= (uMouse - 0.5) * vec2(0.09, 0.06) * depth * uK;
+    ca += (uMouse - 0.5) * 0.012 * depth * uK;
+  }
+  if (mode == 4) ang += away * near * ph * 0.03;
+
+  q = home + (rot(ang) * ((q - home) * A)) / A - off;
+  q = 0.5 + (q - 0.5) / mix(1.0, 1.3, uK);
+  // Glass edge refraction: each strip bends inward near its borders.
+  q.x -= sign(s - 0.5) * pow(smoothstep(0.6, 1.0, abs(s * 2.0 - 1.0)), 2.0) * 0.012 * uK;
+
+  vec3 col = split(q, ca);
+  col *= 1.0 - 0.22 * uK * h.y;
+
+  // Lit glass edges (inner borders), with an RGB fringe.
+  float px = min(s, 1.0 - s) * w * uRes.x;
+  float inner = (s < 0.5 ? fi > 0.0 : fi < N - 1.0) ? 1.0 : 0.0;
+  float rimK = 0.75, glowK = 0.12;
+  if (mode == 4) {
+    // Light from the cursor: a glint sliding across each strip, edges near
+    // the cursor catching more light.
+    float g = clamp(0.5 - (centre.x - uMouse.x) / w * 0.35, -0.2, 1.2);
+    float glint = exp(-pow((s - g) * 5.0, 2.0)) * (0.4 + 0.6 * near);
+    col += glint * uK * 0.28 * mix(vec3(1.0), vec3(1.0, 0.8, 0.9), h.x);
+    col += smoothstep(0.55, 0.0, length((p - uMouse) * A)) * uK * 0.08;
+    rimK *= 0.5 + 1.6 * near;
+    glowK *= 0.5 + 2.0 * near;
+  }
+  float rim = (1.0 - smoothstep(0.0, 2.5, px)) * inner;
+  float glow = (1.0 - smoothstep(0.0, 14.0, px)) * inner;
+  col += rim * uK * rimK * vec3(0.96, 0.98, 1.0);
+  col += glow * uK * glowK * (s < 0.5 ? vec3(1.0, 0.35, 0.6) : vec3(0.35, 0.6, 1.0));
+  return col;
+}
+`
+
+const EFFECTS = [
+  {
+    name: 'Glass Plasma',
+    desc: 'The current one: strips split under a liquid glass lens, RGB drifting apart.',
+    glsl: `
+vec3 fx(vec2 p) {
+  float t = uTime, ph = uPhase;
+  vec2 c = (p - 0.5) * vec2(aspect(), 1.0);
+  vec2 dir = length(c) > 0.0 ? normalize(c) : vec2(0.0);
+  float lens = smoothstep(0.15, 0.9, length(c));
+  vec2 flow = vec2(vnoise(p * 4.0 + t * 0.35), vnoise(p * 4.0 + 40.0 - t * 0.3)) - 0.5;
+  flow += (vec2(vnoise(p * 9.0 + 90.0 + t * 0.6), vnoise(p * 9.0 + 130.0 - t * 0.5)) - 0.5) * 0.5;
+  float pl = vnoise(p * 3.0 + flow * 2.5 + vec2(t * 0.25, -t * 0.2)) * 2.0 - 1.0;
+  vec2 q = p + (-dir * pow(lens, 1.5) * 0.06 + flow * 0.05 + vec2(flow.y, -flow.x) * pl * 0.03) * ph;
+  vec2 ca = (dir + flow * 0.8) * (0.008 + lens * 0.03) * ph;
+  vec3 col = vec3(img(strips(q + ca * 1.2, p, uK)).r, img(strips(q + ca * 0.2, p, uK)).g,
+                  img(strips(q - ca * 0.9, p, uK)).b);
+  float e = smoothstep(0.1, 0.9, abs(pl)) * ph;
+  col = (col - 0.5) * (1.0 + e * 0.2) + 0.5 + vec3(0.85, 0.92, 1.0) * e * 0.08;
+  col += pow(lens, 4.0) * ph * 0.15;
+  return col * (1.0 - seam(p, uK));
+}`,
+  },
+  {
+    name: 'Shards',
+    desc: 'The picture shatters into glass shards with lit edges; the cursor pushes them apart.',
+    glsl: `
+vec3 fx(vec2 p) {
+  vec2 A = vec2(aspect(), 1.0);
+  vec2 g = p * A * 4.5;
+  vec2 ip = floor(g), fp = fract(g);
+  float d1 = 8.0, d2 = 8.0; vec2 cid = vec2(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 n = vec2(x, y);
+    vec2 r = n + hash2(ip + n) - fp;
+    float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; cid = ip + n; } else if (d < d2) d2 = d;
+  }
+  float edge = sqrt(d2) - sqrt(d1);
+  vec2 h = hash2(cid * 1.7 + 3.1);
+  vec2 centre = (cid + hash2(cid)) / (A * 4.5);
+  vec2 fromM = (centre - uMouse) * A;
+  float push = exp(-length(fromM) * 3.5) * uPhase;
+  vec2 off = (h - 0.5) * 0.09 * uK + normalize(fromM + 1e-4) / A * push * 0.07;
+  float ang = (h.x - 0.5) * 0.4 * uK + (h.y - 0.5) * push * 0.6;
+  vec2 q = centre + (rot(ang) * ((p - centre) * A)) / A + off;
+  vec2 ca = (h - 0.5) * 0.025 * uPhase;
+  vec3 col = split(q, ca);
+  col *= 1.0 - 0.3 * uK * h.y;
+  float line = 1.0 - smoothstep(0.0, 0.05, edge);
+  col += line * uK * 0.7 * vec3(0.9, 0.95, 1.0);
+  return col;
+}`,
+  },
+  {
+    name: 'Pixel Sort',
+    desc: 'Rows break into sorted streaks, densest along the cursor’s line. Data chaos.',
+    glsl: `
+vec3 fx(vec2 p) {
+  float tick = floor(uTime * 8.0);
+  float coarse = floor(p.y * 14.0);
+  float rows = 6.0 + floor(hash(vec2(coarse, 5.0)) * 40.0);
+  float band = floor(p.y * 14.0 * rows / 14.0);
+  float h = hash(vec2(band, tick));
+  float near = exp(-abs(p.y - uMouse.y) * 7.0);
+  float sorted = step(h, uPhase * (0.25 + 0.7 * near));
+  float seg = 3.0 + floor(hash(vec2(band, 7.0)) * 12.0);
+  float shift = hash(vec2(band, 3.0));
+  float sx = (floor((p.x + shift) * seg)) / seg - shift;
+  float f = clamp((p.x - sx) * seg, 0.0, 1.0);
+  vec2 u = mix(p, vec2(sx + f / seg * 0.12, p.y), sorted);
+  vec2 ca = vec2(0.004 * uPhase + sorted * 0.012, 0.0);
+  vec3 col = split(u, ca);
+  col = mix(col, col * (0.7 + 0.6 * f), sorted * 0.6);
+  return col;
+}`,
+  },
+  {
+    name: 'Scramble',
+    desc: 'Tiles shuffle in a restless loop; order only survives around the cursor.',
+    glsl: `
+vec3 fx(vec2 p) {
+  float a = aspect();
+  vec2 grid = vec2(floor(7.0 * a + 0.5), 7.0);
+  vec2 cell = floor(p * grid), f = fract(p * grid);
+  float tick = floor(uTime * 3.0);
+  vec2 rp = (uMouse - (cell + 0.5) / grid) * vec2(a, 1.0);
+  float keep = smoothstep(0.1, 0.32, length(rp));
+  float on = step(hash(cell + 0.31), uK * keep);
+  vec2 src = floor(hash2(cell + tick * vec2(1.7, 9.1)) * grid);
+  vec2 u = (mix(cell, src, on) + f) / grid;
+  vec3 col = img(u);
+  float gap = 1.0 - step(0.025, f.x) * step(0.025, f.y);
+  col = mix(col, vec3(0.04), gap * on * 0.9);
+  col += on * uPhase * 0.08 * vec3(1.0, 0.25, 0.55);
+  return col;
+}`,
+  },
+  {
+    name: 'Slit-Scan',
+    desc: 'Elastic time-stretch around the cursor; each colour channel lags behind the next.',
+    glsl: `
+vec3 fx(vec2 p) {
+  float ph = uPhase;
+  float dx = p.x - uMouse.x;
+  float w = exp(-dx * dx * 16.0);
+  vec3 col;
+  for (int c = 0; c < 3; c++) {
+    float tt = uTime * 1.6 - float(c) * 0.14;
+    float wave = sin(p.x * 7.0 + tt) * 0.5 + (fbm(vec2(p.x * 3.0, tt * 0.3)) - 0.5);
+    float dy = wave * 0.1 * ph + w * 0.16 * ph * (0.5 + 0.5 * sin(tt * 1.3));
+    vec2 u = vec2(uMouse.x + dx * (1.0 - 0.3 * ph * w), 0.5 + (p.y - 0.5) * (1.0 - 0.15 * ph) + dy);
+    col[c] = img(u)[c];
+  }
+  return col;
+}`,
+  },
+  {
+    name: 'Signal Loss',
+    desc: 'VHS tracking: tearing bands (one follows the cursor), scanlines, grain.',
+    glsl: `
+vec3 fx(vec2 p) {
+  float t = uTime, ph = uPhase;
+  float line = floor(p.y * uRes.y / 3.0);
+  float jitter = (hash(vec2(line, floor(t * 30.0))) - 0.5) * 0.006 * ph;
+  float bandY = fract(t * 0.23);
+  float tear = exp(-abs(p.y - bandY) * 25.0) + exp(-abs(p.y - uMouse.y) * 40.0) * 0.9;
+  float tearOff = tear * (fbm(vec2(p.y * 40.0, t * 4.0)) - 0.5) * 0.25 * ph;
+  vec2 u = vec2(p.x + jitter + tearOff, p.y);
+  float ca = 0.007 * ph + tear * 0.03 * ph;
+  vec3 col = split(u, vec2(ca, 0.0));
+  float scan = 0.5 + 0.5 * sin(gl_FragCoord.y * 1.4);
+  col *= 1.0 - 0.18 * ph * scan;
+  col += (hash(gl_FragCoord.xy + fract(t) * 100.0) - 0.5) * 0.2 * ph;
+  col += tear * ph * 0.12;
+  col = mix(col, vec3(luma(col)) * vec3(1.06, 0.95, 1.1), 0.25 * ph);
+  return col;
+}`,
+  },
+  {
+    name: 'Riso',
+    desc: 'Two-ink risograph print, pink and blue, misregistered and steered by the cursor.',
+    glsl: `
+float ht(vec2 fc, float ang, float v, float cell) {
+  vec2 f = fract(rot(ang) * fc / cell) - 0.5;
+  float r = sqrt(clamp(v, 0.0, 1.0)) * 0.66;
+  return smoothstep(r + 0.08, r - 0.08, length(f));
+}
+vec3 fx(vec2 p) {
+  vec3 src = img(p);
+  vec2 mis = vec2(0.012, -0.008) * uPhase + (uMouse - 0.5) * vec2(0.03, 0.02) * uK;
+  vec2 misPx = mis * uRes;
+  float cell = 6.0 * (uRes.x / 640.0) + 3.0;
+  vec3 c2 = img(p + mis);
+  // Ink coverage from darkness, kept light so the paper breathes.
+  float dotA = ht(gl_FragCoord.xy, 0.26, pow(1.0 - luma(src), 1.4) * 0.9 + (src.r - src.g) * 0.3, cell);
+  float dotB = ht(gl_FragCoord.xy + misPx * vec2(1, -1), 1.31, pow(1.0 - luma(c2), 1.6) * 0.75, cell);
+  vec3 paper = vec3(0.96, 0.94, 0.9);
+  vec3 riso = paper;
+  riso *= mix(vec3(1.0), vec3(1.0, 0.24, 0.55), dotA * 0.95);
+  riso *= mix(vec3(1.0), vec3(0.0, 0.47, 0.78), dotB * 0.95);
+  return mix(src, riso, uK);
+}`,
+  },
+  {
+    name: 'Melt',
+    desc: 'The picture drips like wet paint, hotter (and runnier) under the cursor.',
+    glsl: `
+vec3 fx(vec2 p) {
+  float ph = uPhase, t = uTime;
+  float heat = 0.45 + exp(-pow((p.x - uMouse.x) * 4.0, 2.0)) * 0.9;
+  float drip = fbm(vec2(p.x * 14.0, t * 0.15)) * fbm(vec2(p.x * 40.0, 3.0)) * 2.0;
+  float dy = drip * heat * ph * 0.3 * smoothstep(0.0, 0.7, p.y + 0.15);
+  vec2 u = vec2(p.x + (vnoise(vec2(p.y * 6.0, t)) - 0.5) * 0.01 * ph, p.y - dy);
+  vec3 col = vec3(0.0);
+  for (int i = 0; i < 6; i++) col += img(u - vec2(0.0, float(i) * dy * 0.08));
+  col /= 6.0;
+  vec2 ca = vec2(0.0, 0.012 * ph * drip);
+  col.r = mix(col.r, img(u + ca).r, 0.6);
+  col.b = mix(col.b, img(u - ca).b, 0.6);
+  return col;
+}`,
+  },
+  {
+    name: 'Kaleido',
+    desc: 'A kaleidoscope blooms from the cursor and folds the picture into a mandala.',
+    glsl: `
+vec3 fx(vec2 p) {
+  vec2 A = vec2(aspect(), 1.0);
+  vec2 c = (p - uMouse) * A;
+  float r = length(c);
+  float seg = 6.2831 / 6.0;
+  float ang = mod(atan(c.y, c.x) + uTime * 0.15, seg);
+  ang = abs(ang - seg * 0.5);
+  vec2 k = vec2(cos(ang), sin(ang)) * r * (1.0 + 0.25 * sin(uTime * 0.7));
+  vec2 uk = uMouse + k / A * 0.9;
+  float reach = uK * 1.3;
+  float w = smoothstep(reach, reach - 0.3, r) * uK;
+  vec2 u = mix(p, uk, w);
+  return split(u, c * 0.025 * uPhase);
+}`,
+  },
+  {
+    name: 'Flow',
+    desc: 'Curl-noise brushstrokes smear the image like wet oil; the cursor stirs it.',
+    glsl: `
+float n2(vec2 p) { return vnoise(p) + 0.5 * vnoise(p * 2.1 + 7.0); }
+vec2 curl(vec2 p) {
+  float e = 0.02;
+  return vec2(n2(p + vec2(0, e)) - n2(p - vec2(0, e)), -(n2(p + vec2(e, 0)) - n2(p - vec2(e, 0)))) / (2.0 * e);
+}
+vec3 fx(vec2 p) {
+  vec2 A = vec2(aspect(), 1.0);
+  vec3 col = vec3(0.0); float w = 0.0; vec2 q = p;
+  for (int i = 0; i < 10; i++) {
+    vec2 v = curl(q * A * 3.0 + uTime * 0.1);
+    vec2 m = (q - uMouse) * A;
+    v += vec2(-m.y, m.x) * exp(-length(m) * 6.0) * 6.0;
+    q += v / A * 0.004 * uPhase;
+    float wi = 1.0 - float(i) / 10.0;
+    col += img(q) * wi; w += wi;
+  }
+  col /= w;
+  return mix(col, split(q, (q - p) * 0.6), 0.5);
+}`,
+  },
+  {
+    name: 'Blinds',
+    desc: 'The strips turn like venetian blinds in a wave from the cursor; pink backs.',
+    glsl: `
+vec3 fx(vec2 p) {
+  float n = uN * 2.0;
+  float fi = floor(p.x * n), s = p.x * n - fi;
+  float delay = abs((fi + 0.5) / n - uMouse.x) * 0.9;
+  float ang = smoothstep(0.0, 1.0, clamp(uK * 1.6 - delay, 0.0, 1.0)) * 2.6
+            + sin(uTime * 2.0 + fi) * 0.12 * uPhase;
+  float cw = cos(ang);
+  float lx = (s - 0.5) / max(abs(cw), 0.04);
+  if (abs(lx) > 0.5) return vec3(0.02);
+  float sx = (fi + (cw < 0.0 ? -lx : lx) + 0.5) / n;
+  vec3 col = img(vec2(sx, p.y));
+  if (cw < 0.0) col = mix(col, vec3(luma(col)) * vec3(1.0, 0.25, 0.55) * 1.3, 0.85);
+  col *= 0.5 + 0.5 * abs(cw);
+  col += pow(1.0 - abs(lx * 2.0), 12.0) * 0.25 * abs(sin(ang));
+  return col;
+}`,
+  },
+  {
+    name: 'Glass Strips',
+    desc: '01 × 02: the 5 strips become glass shards — tilted, lit edges, own colour split; the cursor pushes them.',
+    glsl: GLASS_STRIPS + `
+vec3 fx(vec2 p) { return glassStrips(p, 0); }`,
+  },
+  {
+    name: 'Glass Strips — Drag',
+    desc: 'Springs: move up/down and nearby strips get dragged and wobble back; swipe sideways to stagger them.',
+    glsl: GLASS_STRIPS + `
+vec3 fx(vec2 p) { return glassStrips(p, 1); }`,
+  },
+  {
+    name: 'Glass Strips — Parallax',
+    desc: 'Each strip is glass at its own depth: the picture inside slides with the cursor by different amounts.',
+    glsl: GLASS_STRIPS + `
+vec3 fx(vec2 p) { return glassStrips(p, 2); }`,
+  },
+  {
+    name: 'Glass Strips — Accordion',
+    desc: 'The strip under the cursor widens and magnifies, its neighbours squeeze.',
+    glsl: GLASS_STRIPS + `
+vec3 fx(vec2 p) { return glassStrips(p, 3); }`,
+  },
+  {
+    name: 'Glass Strips — Light',
+    desc: 'The cursor is a light: a glint slides across each strip, edges near it light up.',
+    glsl: GLASS_STRIPS + `
+vec3 fx(vec2 p) { return glassStrips(p, 4); }`,
+  }
+]
+
+const MAIN = `
+void main() {
+  vec2 p = vec2(gl_FragCoord.x / uRes.x, 1.0 - gl_FragCoord.y / uRes.y);
+  outColor = vec4(clamp(fx(p), 0.0, 1.0), 1.0);
+}`
+
+const VERT = `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`
+
+class Card {
+  constructor(effect, index, grid) {
+    this.effect = effect
+    this.t = 0
+    this.goal = 0
+    this.mouse = [0.5, 0.5]
+    this.mouseGoal = [0.5, 0.5]
+    this.vel = [0, 0]
+    this.spr = new Float32Array(8) // per-strip spring offset (uv)
+    this.sprV = new Float32Array(8) // and its speed
+    this.start = performance.now()
+    this.raf = 0
+
+    const el = document.createElement('article')
+    el.className = 'card'
+    el.innerHTML = `
+      <div class="frame"><canvas></canvas></div>
+      <div class="meta">
+        <span class="num">${String(index + 1).padStart(2, '0')}</span>
+        <span class="name">${effect.name}</span>
+        <button class="pick">Select</button>
+        <span class="desc">${effect.desc}</span>
+      </div>`
+    grid.appendChild(el)
+    this.el = el
+    this.frameEl = el.querySelector('.frame')
+    this.canvas = el.querySelector('canvas')
+    el.querySelector('.pick').addEventListener('click', () => togglePick(index))
+
+    const gl = this.canvas.getContext('webgl2', { antialias: false })
+    this.gl = gl
+    if (!gl) return this.fail('WebGL2 unavailable')
+    const prog = gl.createProgram()
+    for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, PRELUDE + effect.glsl + MAIN]]) {
+      const sh = gl.createShader(type)
+      gl.shaderSource(sh, src)
+      gl.compileShader(sh)
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return this.fail(gl.getShaderInfoLog(sh))
+      gl.attachShader(prog, sh)
+    }
+    gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return this.fail(gl.getProgramInfoLog(prog))
+    gl.useProgram(prog)
+    this.u = {}
+    for (const n of ['uTex', 'uRes', 'uTexSize', 'uMouse', 'uK', 'uPhase', 'uTime', 'uN', 'uOff', 'uVel', 'uSpr'])
+      this.u[n] = gl.getUniformLocation(prog, n)
+    const buf = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+    const loc = gl.getAttribLocation(prog, 'aPos')
+    gl.enableVertexAttribArray(loc)
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+    this.tex = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, this.tex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.uniform1i(this.u.uTex, 0)
+    gl.uniform1f(this.u.uN, 5)
+    gl.uniform1fv(this.u.uOff, new Float32Array(OFFSETS))
+    this.ok = true
+
+    const f = this.frameEl
+    f.addEventListener('pointerenter', (e) => { this.setMouse(e, true); this.play(true) })
+    f.addEventListener('pointermove', (e) => this.setMouse(e))
+    f.addEventListener('pointerleave', () => { this.mouseGoal = [0.5, 0.5]; this.play(holdAll) })
+    new ResizeObserver(() => this.resize()).observe(f)
+  }
+
+  fail(msg) {
+    const d = document.createElement('div')
+    d.className = 'err'
+    d.textContent = msg
+    this.frameEl.appendChild(d)
+  }
+
+  setMouse(e, jump) {
+    const r = this.frameEl.getBoundingClientRect()
+    this.mouseGoal = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]
+    if (jump && this.t === 0) this.mouse = [...this.mouseGoal]
+  }
+
+  resize() {
+    if (!this.ok) return
+    const dpr = Math.min(devicePixelRatio || 1, 2)
+    const r = this.frameEl.getBoundingClientRect()
+    this.canvas.width = Math.max(1, Math.round(r.width * dpr))
+    this.canvas.height = Math.max(1, Math.round(r.height * dpr))
+    this.gl.viewport(0, 0, this.canvas.width, this.canvas.height)
+    this.gl.uniform2f(this.u.uRes, this.canvas.width, this.canvas.height)
+    this.draw(performance.now())
+  }
+
+  setImage(img) {
+    if (!this.ok) return
+    const gl = this.gl
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.uniform2f(this.u.uTexSize, img.naturalWidth, img.naturalHeight)
+    this.hasImage = true
+    this.draw(performance.now())
+  }
+
+  play(active) {
+    if (!this.ok) return
+    this.goal = active ? 1 : 0
+    if (!this.raf) {
+      this.last = performance.now()
+      this.raf = requestAnimationFrame(this.tick)
+    }
+  }
+
+  tick = (now) => {
+    const dt = now - this.last
+    this.last = now
+    this.t = this.goal > this.t ? Math.min(1, this.t + dt / IN) : Math.max(this.goal, this.t - dt / OUT)
+    const ease = 1 - Math.exp(-dt / 160) // cursor smoothing
+    const mx = this.mouse[0], my = this.mouse[1]
+    this.mouse[0] += (this.mouseGoal[0] - this.mouse[0]) * ease
+    this.mouse[1] += (this.mouseGoal[1] - this.mouse[1]) * ease
+    this.springs(dt, mx, my)
+    this.draw(now)
+    if (this.goal === 0 && this.t === 0) this.raf = 0
+    else this.raf = requestAnimationFrame(this.tick)
+  }
+
+  // Cursor velocity (smoothed) and one damped spring per strip: vertical
+  // moves drag the strips near the cursor, sideways swipes stagger them.
+  springs(dt, mx, my) {
+    const s = Math.min(dt, 50) / 1000
+    if (s <= 0) return
+    const a = 1 - Math.exp(-dt / 80)
+    this.vel[0] += ((this.mouse[0] - mx) / s - this.vel[0]) * a
+    this.vel[1] += ((this.mouse[1] - my) / s - this.vel[1]) * a
+    const aspect = this.canvas.width / this.canvas.height || 1
+    for (let i = 0; i < 5; i++) {
+      const infl = Math.exp(-Math.abs((i + 0.5) / 5 - this.mouse[0]) * aspect * 3.5)
+      const force = (this.vel[1] * 2.6 + Math.abs(this.vel[0]) * (i % 2 ? 1.2 : -1.2)) * infl
+      this.sprV[i] += (-180 * this.spr[i] - 11 * this.sprV[i] + force * 4) * s
+      this.spr[i] = Math.max(-0.15, Math.min(0.15, this.spr[i] + this.sprV[i] * s))
+    }
+  }
+
+  draw(now) {
+    if (!this.ok || !this.hasImage) return
+    const gl = this.gl, t = this.t
+    const k = t * t * (3 - 2 * t)
+    gl.uniform1f(this.u.uK, k)
+    gl.uniform1f(this.u.uPhase, SUSTAIN * k + BURST * Math.sin(Math.PI * t) ** 2)
+    gl.uniform1f(this.u.uTime, (now - this.start) / 1000)
+    gl.uniform2f(this.u.uMouse, this.mouse[0], this.mouse[1])
+    gl.uniform2f(this.u.uVel, this.vel[0], this.vel[1])
+    gl.uniform1fv(this.u.uSpr, this.spr)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+  }
+}
+
+// --- page wiring -------------------------------------------------------
+const grid = document.getElementById('grid')
+const cards = EFFECTS.map((e, i) => new Card(e, i, grid))
+let holdAll = false
+
+const picked = new Set(JSON.parse(localStorage.getItem('desordre-fx-picked') || '[]'))
+function renderPicks() {
+  cards.forEach((c, i) => c.el.classList.toggle('selected', picked.has(i)))
+  const names = [...picked].sort((a, b) => a - b).map((i) => `${String(i + 1).padStart(2, '0')} ${EFFECTS[i].name}`)
+  document.getElementById('picked').textContent = names.length ? names.join(' · ') : 'none'
+  localStorage.setItem('desordre-fx-picked', JSON.stringify([...picked]))
+}
+function togglePick(i) {
+  picked.has(i) ? picked.delete(i) : picked.add(i)
+  renderPicks()
+}
+renderPicks()
+
+document.getElementById('holdAll').addEventListener('click', (e) => {
+  holdAll = !holdAll
+  e.currentTarget.setAttribute('aria-pressed', String(holdAll))
+  cards.forEach((c) => c.play(holdAll || c.frameEl.matches(':hover')))
+})
+
+function loadImage(src) {
+  const img = new Image()
+  img.crossOrigin = 'anonymous'
+  img.src = src
+  return img.decode().then(() => img)
+}
+async function useImage(src, button) {
+  document.querySelectorAll('.thumbs button').forEach((b) => b.setAttribute('aria-pressed', String(b === button)))
+  try {
+    const img = await loadImage(src)
+    cards.forEach((c) => c.setImage(img))
+  } catch {
+    document.getElementById('hint').textContent = 'Could not load that picture (CORS?)'
+  }
+}
+
+const thumbs = document.getElementById('thumbs')
+IMAGES.forEach((src, i) => {
+  const b = document.createElement('button')
+  b.style.backgroundImage = `url(${src.replace('1200/900', '160/120')})`
+  b.title = `Picture ${i + 1}`
+  b.addEventListener('click', () => useImage(src, b))
+  thumbs.appendChild(b)
+  if (i === 0) useImage(src, b)
+})
+const drop = document.createElement('button')
+drop.className = 'drop'
+drop.textContent = '+'
+drop.title = 'Choose a picture'
+const file = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true })
+drop.addEventListener('click', () => file.click())
+file.addEventListener('change', () => file.files[0] && useImage(URL.createObjectURL(file.files[0]), drop))
+thumbs.append(drop, file)
+
+addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dragging') })
+addEventListener('dragleave', () => document.body.classList.remove('dragging'))
+addEventListener('drop', (e) => {
+  e.preventDefault()
+  document.body.classList.remove('dragging')
+  const f = e.dataTransfer.files[0]
+  if (f && f.type.startsWith('image/')) useImage(URL.createObjectURL(f), drop)
+})
+</script>
+</body>
+</html>
