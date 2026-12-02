@@ -17,7 +17,7 @@
 }
 
 .full {
-  border-top: 1px solid var(--line);
+  border-top: 1px dashed var(--line);
   padding-top: 1rem;
 }
 

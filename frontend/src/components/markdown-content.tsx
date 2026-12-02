@@ -23,7 +23,7 @@ const styles = {
   th: 'border border-[var(--line)] bg-[var(--chip-bg)] p-2 text-left text-[var(--sea-ink)]',
   td: 'demo-muted border border-[var(--line)] p-2',
   img: 'max-w-full h-auto my-4',
-  hr: 'my-8 border-[var(--line)]',
+  hr: 'my-8 border-0 border-t border-dashed border-[var(--line)]',
   strong: 'font-semibold text-[var(--sea-ink)]',
 }
 

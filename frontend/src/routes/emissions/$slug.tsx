@@ -88,7 +88,7 @@ function ShowDetail() {
           </h1>
 
           {(show.host || rendezVous.length > 0) && (
-            <dl className="mb-8 flex flex-wrap gap-x-8 gap-y-2 border-y border-[var(--line)] py-3 text-sm text-[var(--fg-soft)]">
+            <dl className="mb-8 flex flex-wrap gap-x-8 gap-y-2 border-y border-dashed border-[var(--line)] py-3 text-sm text-[var(--fg-soft)]">
               {show.host && (
                 <div className="flex gap-2">
                   <dt>{m.show_host_label()}</dt>

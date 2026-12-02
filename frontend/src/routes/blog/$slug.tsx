@@ -55,7 +55,7 @@ function ArticleReader() {
             </p>
           )}
           {(article.author?.name || date) && (
-            <dl className="mb-10 flex flex-wrap gap-x-8 gap-y-2 border-y border-[var(--line)] py-3 text-sm text-[var(--fg-soft)]">
+            <dl className="mb-10 flex flex-wrap gap-x-8 gap-y-2 border-y border-dashed border-[var(--line)] py-3 text-sm text-[var(--fg-soft)]">
               {article.author?.name && (
                 <div className="flex gap-2">
                   <dt>{m.article_by()}</dt>

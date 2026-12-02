@@ -70,7 +70,7 @@ function EpisodeDetail() {
             {episode.title}
           </h1>
 
-          <dl className="mb-8 flex flex-wrap gap-x-8 gap-y-2 border-y border-[var(--line)] py-3 text-sm text-[var(--fg-soft)]">
+          <dl className="mb-8 flex flex-wrap gap-x-8 gap-y-2 border-y border-dashed border-[var(--line)] py-3 text-sm text-[var(--fg-soft)]">
             {date && (
               <div className="flex gap-2">
                 <dt>{m.episode_aired_label()}</dt>

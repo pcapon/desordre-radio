@@ -58,7 +58,7 @@ function BlogPage() {
       </div>
 
       {articles.length === 0 ? (
-        <div className="border-t border-[var(--line)] py-10">
+        <div className="border-t border-dashed border-[var(--line)] py-10">
           <h2 className="display-title mb-3 text-3xl">{m.no_results()}</h2>
           <p className="demo-muted">
             {query
@@ -68,7 +68,7 @@ function BlogPage() {
         </div>
       ) : (
         <>
-          <div className="grid gap-x-6 gap-y-12 border-t border-[var(--line)] pt-10 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-x-6 gap-y-12 border-t border-dashed border-[var(--line)] pt-10 sm:grid-cols-2 lg:grid-cols-3">
             {articles.map((article, i) => (
               <ArticleCard
                 key={article.documentId}

@@ -81,7 +81,7 @@ function ReplayPage() {
       </div>
 
       {episodes.length === 0 ? (
-        <div className="border-t border-[var(--line)] py-10">
+        <div className="border-t border-dashed border-[var(--line)] py-10">
           <h2 className="display-title mb-3 text-3xl">{m.no_results()}</h2>
           <p className="demo-muted">
             {emptyMessage({ query, date, time })}
@@ -89,7 +89,7 @@ function ReplayPage() {
         </div>
       ) : (
         <>
-          <div className="border-t border-[var(--line)]">
+          <div className="border-t border-dashed border-[var(--line)]">
             <EpisodeList episodes={episodes} />
           </div>
           {pageCount > 1 && (
