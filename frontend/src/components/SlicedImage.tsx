@@ -38,6 +38,7 @@ export function SlicedImage({
 }: SlicedImageProps) {
   const ref = useRef<HTMLDivElement>(null)
   const inView = useInViewOnTouch(ref, mode === 'hover' && Boolean(src))
+  useHostParallax(ref, mode === 'hover' && Boolean(src))
 
   if (!src) return <div className={`${styles.slices} ${styles.empty} ${className}`} />
 
@@ -71,6 +72,30 @@ export function SlicedImage({
       ))}
     </div>
   )
+}
+
+/**
+ * Desktop parallax: track the mouse over the closest `.slice-host` and write
+ * its position (-1..1 on each axis) as --px/--py on the image root, read by
+ * the strips. CSS vars, so no re-render.
+ */
+function useHostParallax(
+  ref: React.RefObject<HTMLElement | null>,
+  enabled: boolean,
+) {
+  useEffect(() => {
+    const el = ref.current
+    const host = el?.closest<HTMLElement>('.slice-host')
+    if (!enabled || !el || !host || !window.matchMedia('(hover: hover)').matches) return
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return
+      const r = host.getBoundingClientRect()
+      el.style.setProperty('--px', String(((e.clientX - r.left) / r.width) * 2 - 1))
+      el.style.setProperty('--py', String(((e.clientY - r.top) / r.height) * 2 - 1))
+    }
+    host.addEventListener('pointermove', onMove)
+    return () => host.removeEventListener('pointermove', onMove)
+  }, [ref, enabled])
 }
 
 /**

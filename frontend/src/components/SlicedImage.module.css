@@ -3,8 +3,8 @@
    realigned while the image is in view (data-inview, see SlicedImage).
    data-mode="intro" plays the strips settling once, on mount, everywhere.
    Parallax: while sliced on desktop, each strip drifts against the pointer
-   by its own --depth. The host sets --px/--py (-1..1, see ShowCard); without
-   them the strips stay put. */
+   by its own --depth, from the --px/--py (-1..1) that SlicedImage sets from
+   the pointer over its host. */
 
 .slices {
   position: relative;
