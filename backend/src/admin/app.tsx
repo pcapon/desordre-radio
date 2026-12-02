@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
 import type { StrapiApp } from '@strapi/strapi/admin';
+import type { PanelComponent } from '@strapi/content-manager/strapi-admin';
+import { UpcomingAiringsPanel } from './components/UpcomingAiringsPanel';
 
 // Custom field inputs receive the field props from the content-manager;
 // Strapi types the lazy component as prop-less, hence the cast.
@@ -27,5 +29,11 @@ export default {
         components: { Input: lazyInput(() => import('./components/AiringCalendarInput')) },
       },
     ]);
+  },
+  bootstrap(app: StrapiApp) {
+    const contentManager = app.getPlugin('content-manager').apis as {
+      addEditViewSidePanel: (panels: Array<PanelComponent>) => void;
+    };
+    contentManager.addEditViewSidePanel([UpcomingAiringsPanel]);
   },
 };

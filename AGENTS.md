@@ -111,6 +111,8 @@ configured in the AzuraCast UI.
   a pattern bar ("Add/Remove these dates") above a 2-month calendar where a
   click toggles a day (with the bar's times) and clicking a day's time edits
   that airing. Applied patterns show as removable tags (text only, dates stay).
+  An edit-view side panel (`UpcomingAiringsPanel`) lists every upcoming date
+  by month, read live from the form (`useForm`), with an "unsaved" warning.
   `applyAdminLayout` (bootstrap) writes labels, hints and rows into the
   content-manager configuration store and hides `airings` from the show form:
   edits made in "Configure the view" to these keys are reset at boot.
