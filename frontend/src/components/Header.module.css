@@ -36,18 +36,53 @@
   text-transform: uppercase;
   text-decoration: none;
   color: var(--fg-soft);
+  /* Anchor for the active dot, which hangs outside so the word never moves. */
+  position: relative;
 
   &:hover,
   &.active {
     color: var(--fg);
   }
 
-  &.active::before {
+  /* Always rendered, hidden until active. No fade: it appears at once as a
+     wide blurred glow that snaps sharp; on leave it disappears at once. */
+  &::before {
     content: "●";
-    margin-right: 0.4em;
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    translate: 0 -50%;
+    margin-right: 0.65em;
     font-size: 0.6em;
-    vertical-align: 0.2em;
     color: var(--hi);
+    opacity: 0;
+    filter: blur(7px);
+    scale: 1.8;
+    text-shadow: 0 0 1em var(--hi);
+    /* Leave is instant; only the enter (.active) animates. */
+    transition: none;
+  }
+
+  &.active::before {
+    opacity: 1;
+    filter: none;
+    scale: 1;
+    text-shadow: 0 0 0 transparent;
+    transition:
+      opacity 0s,
+      filter 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      scale 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      text-shadow 350ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before,
+    &.active::before {
+      transition: none;
+      filter: none;
+      scale: 1;
+      text-shadow: none;
+    }
   }
 }
 
@@ -139,10 +174,10 @@
   from {
     opacity: 0;
     transform: translateY(100%);
-    clip-path: inset(-0.4em -1em 100% -1em);
+    clip-path: inset(-0.4em -1em 100% -1.5em);
   }
   to {
-    clip-path: inset(-0.4em -1em -0.4em -1em);
+    clip-path: inset(-0.4em -1em -0.4em -1.5em);
   }
 }
 
