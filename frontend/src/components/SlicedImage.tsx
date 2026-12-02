@@ -5,6 +5,9 @@ import styles from './SlicedImage.module.css'
 // Vertical offset per strip. Fixed (not random) so SSR and client agree;
 // `seed` rotates the pattern so neighbouring images don't look identical.
 const OFFSETS = [-11, 7, -4, 12, -8, 3, -13, 9]
+// Parallax depth per strip (0..1): how far it follows an ancestor's
+// --px/--py pointer vars while sliced. Unequal so the strips drift apart.
+const DEPTHS = [0.9, 0.35, 0.7, 0.2, 1, 0.5, 0.8, 0.3]
 
 interface SlicedImageProps {
   src: string | undefined | null
@@ -58,6 +61,7 @@ export function SlicedImage({
               '--i': i,
               '--n': slices,
               '--off': `${OFFSETS[(i + seed) % OFFSETS.length]}%`,
+              '--depth': DEPTHS[(i + seed) % DEPTHS.length],
             } as React.CSSProperties
           }
         >
