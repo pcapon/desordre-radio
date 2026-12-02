@@ -7,7 +7,9 @@
  * three the sync is off and Strapi behaves as a plain CMS.
  */
 
-export type AzuraPlaylist = { id: number; name: string };
+import type { ScheduleItem } from './schedule';
+
+export type AzuraPlaylist = { id: number; name: string; schedule_items?: Array<ScheduleItem> };
 
 export type AzuraScheduleItem = {
   type: 'playlist' | 'streamer';
@@ -62,9 +64,9 @@ export function getPlaylist(id: number): Promise<AzuraPlaylist | null> {
 /**
  * A new show playlist: sequential order, and at its scheduled time it
  * interrupts whatever is playing and plays a single track (the next one in
- * order). Its schedule is set in AzuraCast.
+ * order). Its schedule comes from the show's slots in Strapi.
  */
-export async function createPlaylist(name: string): Promise<AzuraPlaylist> {
+export async function createPlaylist(name: string, schedule_items: Array<ScheduleItem>): Promise<AzuraPlaylist> {
   const playlist = await request<AzuraPlaylist>('POST', '/playlists', {
     name,
     type: 'default',
@@ -72,13 +74,26 @@ export async function createPlaylist(name: string): Promise<AzuraPlaylist> {
     order: 'sequential',
     backend_options: ['interrupt', 'single_track'],
     is_enabled: true,
+    schedule_items,
   });
   if (!playlist) throw new Error('POST /playlists → 404 (station not found?)');
   return playlist;
 }
 
-export async function renamePlaylist(id: number, name: string): Promise<void> {
-  await request('PUT', `/playlist/${id}`, { name });
+/** Partial update: fields left out keep their value; `schedule_items` is replaced as a whole. */
+export async function updatePlaylist(
+  id: number,
+  patch: { name?: string; schedule_items?: Array<ScheduleItem> },
+): Promise<void> {
+  await request('PUT', `/playlist/${id}`, patch);
+}
+
+let timeZone: string | undefined;
+
+/** The station's time zone (Profile → time zone), cached for the process. */
+export async function getStationTimeZone(): Promise<string> {
+  timeZone ??= (await request<{ timezone?: string }>('GET', ''))?.timezone || 'UTC';
+  return timeZone;
 }
 
 export async function getSchedule(): Promise<Array<AzuraScheduleItem>> {

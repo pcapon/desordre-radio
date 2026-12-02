@@ -4,27 +4,64 @@
       "title": "Le Grand Bain",
       "slug": "le-grand-bain",
       "host": "Camille Roy",
-      "schedule": "Jeudi · 20h",
+      "schedule": {
+        "rules": [
+          {
+            "repeat": "weekly",
+            "days": [
+              4
+            ],
+            "startTime": "20:00",
+            "endTime": "22:00"
+          }
+        ]
+      },
       "description": "Deux heures de plongée dans les musiques qui débordent : techno, trance et trouvailles de label.",
-      "azuracastPlaylist": "Le Grand Bain",
       "cover": "https://picsum.photos/seed/grandbain/800/600"
     },
     {
       "title": "Onde de Choc",
       "slug": "onde-de-choc",
       "host": "Sofiane Bekkar",
-      "schedule": "Mardi · 18h",
+      "schedule": {
+        "rules": [
+          {
+            "repeat": "monthly",
+            "days": [
+              2
+            ],
+            "weeks": [
+              1,
+              3
+            ],
+            "startTime": "18:00",
+            "endTime": "20:00"
+          }
+        ]
+      },
       "description": "Les invitations : radios, collectifs et festivals nous prêtent leurs ondes le temps d’un set.",
-      "azuracastPlaylist": "Onde de Choc",
       "cover": "https://picsum.photos/seed/ondedechoc/800/600"
     },
     {
       "title": "Nuit Blanche",
       "slug": "nuit-blanche",
       "host": "Lena März",
-      "schedule": "Samedi · 23h",
+      "schedule": {
+        "rules": [
+          {
+            "repeat": "monthly",
+            "days": [
+              6
+            ],
+            "weeks": [
+              -1
+            ],
+            "startTime": "23:00",
+            "endTime": "02:00"
+          }
+        ]
+      },
       "description": "La nocturne des longues dérives : techno hypnotique et ambient pour accompagner les insomnies.",
-      "azuracastPlaylist": "Nuit Blanche",
       "cover": "https://picsum.photos/seed/nuitblanche/800/600"
     }
   ],

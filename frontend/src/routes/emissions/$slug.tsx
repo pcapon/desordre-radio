@@ -4,6 +4,7 @@ import { strapiApi } from '@/data/loaders'
 import { SlicedImage } from '@/components/SlicedImage'
 import { EpisodeList } from '@/components/EpisodeList'
 import { NextSlot } from '@/components/NextSlot'
+import { describeSlots } from '@/lib/slots'
 import { Pagination } from '@/components/pagination'
 import type { TEpisode, TShow } from '@/types/strapi'
 import { m } from '#/paraglide/messages'
@@ -62,6 +63,7 @@ function ShowNotFound() {
 
 function ShowDetail() {
   const { show, episodes, total, pageCount } = Route.useLoaderData()
+  const rendezVous = describeSlots(show.schedule?.rules)
 
   return (
     <main className="page-wrap pb-16 pt-8">
@@ -85,7 +87,7 @@ function ShowDetail() {
             {show.title}
           </h1>
 
-          {(show.host || show.schedule) && (
+          {(show.host || rendezVous.length > 0) && (
             <dl className="mb-8 flex flex-wrap gap-x-8 gap-y-2 border-y border-[var(--line)] py-3 text-sm text-[var(--fg-soft)]">
               {show.host && (
                 <div className="flex gap-2">
@@ -93,10 +95,16 @@ function ShowDetail() {
                   <dd className="m-0 text-[var(--ink)]">{show.host}</dd>
                 </div>
               )}
-              {show.schedule && (
+              {rendezVous.length > 0 && (
                 <div className="flex gap-2">
                   <dt>{m.show_schedule_label()}</dt>
-                  <dd className="m-0 text-[var(--ink)]">{show.schedule}</dd>
+                  <dd className="m-0 text-[var(--ink)]">
+                    {rendezVous.map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))}
+                  </dd>
                 </div>
               )}
             </dl>

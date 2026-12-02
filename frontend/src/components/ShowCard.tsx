@@ -2,12 +2,14 @@ import { Link } from '@tanstack/react-router'
 import { SlicedImage } from '@/components/SlicedImage'
 import { NextSlot } from '@/components/NextSlot'
 import { formatDate } from '@/lib/format'
+import { describeSlots } from '@/lib/slots'
 import type { TShow } from '@/types/strapi'
 import cardStyles from './ContentCard.module.css'
 import { m } from '#/paraglide/messages'
 
 export function ShowCard({ show, seed = 0 }: { show: TShow; seed?: number }) {
   const lastAired = formatDate(show.lastAiredAt)
+  const rendezVous = describeSlots(show.schedule?.rules)
 
   return (
     <Link
@@ -23,7 +25,9 @@ export function ShowCard({ show, seed = 0 }: { show: TShow; seed?: number }) {
           className="h-full w-full"
         />
       </div>
-      {show.schedule && <p className="eyebrow mt-4 mb-0">{show.schedule}</p>}
+      {rendezVous.length > 0 && (
+        <p className="eyebrow mt-4 mb-0">{rendezVous.join(' / ')}</p>
+      )}
       <h3 className={cardStyles.title}>{show.title}</h3>
       {show.description && (
         <p className="line-clamp-3 text-[0.95rem] leading-relaxed text-[var(--fg-soft)]">

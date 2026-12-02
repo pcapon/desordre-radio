@@ -69,13 +69,26 @@ async function upsert(strapi, uid, where, build) {
   return entry.documentId;
 }
 
+/**
+ * Seed shows carry only their patterns (`schedule.rules`, no dates): turn them
+ * into air dates from today for the next 3 months, as "Add these dates" would.
+ */
+function withAirDates(schedule, { addMonths, mergeDates, ruleDates }) {
+  if (!schedule?.rules) return schedule;
+  const today = new Date().toISOString().slice(0, 10);
+  const rules = schedule.rules.map((r) => ({ ...r, startDate: today, endDate: addMonths(today, 3) }));
+  const dates = rules.reduce((acc, r) => mergeDates(acc, ruleDates(r)), []);
+  return { dates, rules };
+}
+
 const richText = (body) => (body ? [{ __component: 'shared.rich-text', body }] : []);
 
-async function seed(strapi) {
+async function seed(strapi, schedule) {
   const shows = {};
   for (const { cover, ...show } of data.shows) {
     shows[show.slug] = await upsert(strapi, SHOW, { slug: show.slug }, async () => ({
       ...show,
+      schedule: withAirDates(show.schedule, schedule),
       cover: await uploadImage(strapi, cover, show.slug),
     }));
   }
@@ -125,7 +138,7 @@ async function main() {
   const strapi = await createStrapi(options).load();
   strapi.log.level = 'error';
   try {
-    await seed(strapi);
+    await seed(strapi, require(path.join(options.distDir, 'src/azuracast/schedule')));
     console.log(`seed: ${created} created, ${skipped} already present`);
   } finally {
     await strapi.destroy();

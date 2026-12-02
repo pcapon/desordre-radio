@@ -73,7 +73,14 @@ and Strapi owns the link.
   saving.
 - Rename shows **in Strapi**: the playlist follows. A playlist renamed in
   AzuraCast is renamed back the next time Strapi starts.
-- In AzuraCast you only add the show's tracks and set the playlist's schedule.
+- **Schedule the show in Strapi** (*Air times*): every week (pick days),
+  monthly (pick days + 1st/2nd/3rd/4th/last week, optionally every N months
+  from a start date) or once on a date. The *Upcoming airings* panel on the
+  right lists what is planned. To change a single airing, add an *Exception*
+  with its date: cancel it or move it (new date and/or times).
+  Strapi writes the airings for the next 3 months into the playlist's
+  AzuraCast schedule (refreshed nightly); don't edit it in AzuraCast.
+- In AzuraCast you only add the show's tracks.
 - While a show's slot is on air, Strapi creates a **draft episode** for it
   (show and air date filled in, checked every 5 min). Add the SoundCloud URL
   and publish.

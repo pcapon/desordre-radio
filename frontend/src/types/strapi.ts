@@ -60,8 +60,10 @@ export type TShow = {
   slug: string
   description?: string
   host?: string
-  /** Optional human-readable schedule, e.g. "Jeudi 20h". */
-  schedule?: string
+  /** Air dates picked in Strapi (pushed to AzuraCast) and the patterns used to fill them. */
+  schedule?: TShowSchedule | null
+  /** Upcoming airings computed by Strapi from the air dates (ISO instants). */
+  airings?: Array<TAiring> | null
   cover?: TImage
   /** AzuraCast playlist name, kept equal to the title by Strapi (matched case-insensitively). */
   azuracastPlaylist?: string
@@ -76,6 +78,30 @@ export type TShow = {
   updatedAt: string
   publishedAt: string
 }
+
+/** A show's `schedule` (Strapi custom field). Dates/times are station-local. */
+export type TShowSchedule = {
+  dates?: Array<{ date: string; start: string; end: string }>
+  /** Patterns applied in the admin to fill the dates: the show's regular slot. */
+  rules?: Array<TSlot>
+}
+
+/** A pattern of air dates. Times are "HH:MM", dates "YYYY-MM-DD". */
+export type TSlot = {
+  repeat: 'weekly' | 'monthly'
+  /** ISO weekdays, 1 = Monday … 7 = Sunday. */
+  days: Array<number>
+  /** Weeks of the month 1–4, -1 = last. */
+  weeks?: Array<number>
+  everyMonths?: number
+  startDate?: string
+  endDate?: string
+  startTime: string
+  endTime: string
+}
+
+/** One concrete airing of a show (ISO instants). */
+export type TAiring = { start: string; end: string }
 
 // Replay episode content type (an on-demand recording)
 export type TEpisode = {

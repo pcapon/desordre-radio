@@ -27,8 +27,9 @@
       "type": "string"
     },
     "schedule": {
-      "type": "string",
-      "description": "Human-readable air time, e.g. \"Jeudi \u00b7 20h\"."
+      "type": "customField",
+      "customField": "global::airing-calendar",
+      "description": "Air dates picked on a calendar ({dates: [{date, start, end}], rules}), pushed to AzuraCast on save."
     },
     "cover": {
       "type": "media",
@@ -44,6 +45,10 @@
     "azuracastPlaylistId": {
       "type": "integer",
       "description": "AzuraCast playlist ID. Leave empty to create a playlist named after the title, or paste an existing playlist's ID to link it (it gets renamed to the title)."
+    },
+    "airings": {
+      "type": "json",
+      "description": "Computed by the AzuraCast sync: upcoming airings ({start, end} ISO). Do not edit."
     },
     "episodes": {
       "type": "relation",

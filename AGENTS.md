@@ -66,11 +66,14 @@ configured in the AzuraCast UI.
   field equal to the show title and to the playlist name (see below). A match brings the
   show's title and cover into the player. AzuraCast has no per-playlist art.
 - `frontend/src/data/loaders/schedule.ts` reads `/api/station/<station>/schedule`
-  **server-side** (no CORS rule needed; `[]` on failure). `use-next-slot.ts`
-  matches slots to shows on the same `azuracastPlaylist` key; `NextSlot` shows
-  the next/current slot on show cards and on `/emissions/$slug`. Only
-  *scheduled* playlists appear there; Strapi's free-text `schedule` is shown
-  alongside as the recurring "Rendez-vous".
+  **server-side** (no CORS rule needed; `[]` on failure). It
+  is kept for a future station schedule page. It only looks ~2 days ahead, so
+  the per-show "next airing" does **not** use it: `use-next-slot.ts` reads the
+  show's Strapi-computed `airings` (see below), evaluated after mount (no SSR
+  "now" → no hydration mismatch). `NextSlot` shows it on show cards and on
+  `/emissions/$slug`. The recurring "Rendez-vous" text is generated from the
+  show's `schedule.rules` by `lib/slots.ts` (FR/EN; rules past their
+  `endDate` are hidden).
 
 ### Strapi → AzuraCast sync (`backend/src/azuracast/`)
 - One show = one playlist; **Strapi owns the link**. The real link is
@@ -83,6 +86,34 @@ configured in the AzuraCast UI.
   `reconcileShows` runs once at boot: links shows with no ID (by playlist name,
   else creates), renames drifted playlists back, unlinks deleted ones. No
   periodic reconcile on purpose. Playlists are never deleted from Strapi.
+- **Schedule** (Strapi owns it; AzuraCast's Schedule tab is overwritten):
+  Show has one JSON custom field `schedule` (`global::airing-calendar`):
+  `{dates: [{date, start, end}], rules: [...]}`. `dates` (one airing per day,
+  station-local "YYYY-MM-DD"/"HH:MM", end < start = ends next day) is the
+  source of truth. `rules` are the patterns the editor applied (`weekly` on
+  `days`, `monthly` on `days` × `weeks` × every N months, each over
+  `startDate`→`endDate`; `days` = ISO `[1..7]`, `weeks` = `[1..4]` or `-1` for
+  last), kept **only** for the site's Rendez-vous text. No open-ended
+  recurrence: a show stops airing after its last date until someone adds more.
+  `schedule.ts` (pure, `npm test` in backend, also imported by the admin
+  input) holds rule → dates expansion, validation and the mapping of each date
+  to one AzuraCast item with `start_date = end_date`. The save middleware
+  normalizes + validates (refuses with a readable error), PUTs the dates from
+  yesterday on as `schedule_items` (replaced wholesale, skipped if equal) and
+  writes `airings` (`{start, end}` ISO instants, station TZ from
+  `/api/station/<st>`, plus `local`) on draft + published rows. A daily cron
+  (`0 4 * * *`, `refreshSchedules`) drops past airings. The boot reconcile
+  imports a hand-made AzuraCast schedule (next 3 months) into a show with no
+  dates (into the draft); linking a playlist by ID does the same.
+- **Admin UX** (no plugin to build): `global::airing-calendar` is registered
+  server-side in `register()` (`admin-layout.ts`) and admin-side in
+  `src/admin/app.tsx`; the input is `src/admin/components/AiringCalendarInput.tsx`:
+  a pattern bar ("Add/Remove these dates") above a 2-month calendar where a
+  click toggles a day (with the bar's times) and clicking a day's time edits
+  that airing. Applied patterns show as removable tags (text only, dates stay).
+  `applyAdminLayout` (bootstrap) writes labels, hints and rows into the
+  content-manager configuration store and hides `airings` from the show form:
+  edits made in "Configure the view" to these keys are reset at boot.
 - `episodes.ts` (cron every 5 min, `config/cron-tasks.ts`): for each `is_now`
   playlist slot of the schedule, creates a draft Episode for the matching show
   with `airedAt = slot start`, deduped on (show, airedAt). Drafts may omit the
@@ -233,13 +264,16 @@ on ports 8080/8443, then `docker compose up -d --build`, then AzuraCast settings
   widget and cuts playback. Only restyle/reposition its host div.
 - The seed script loads the compiled app from `backend/dist` (written by
   `strapi develop`/`build`); run it inside the Strapi container.
-- Rename shows in Strapi, never playlists in AzuraCast (renamed back at the
-  next Strapi boot). The seed creates playlists when the API key is set.
+- Rename shows and edit air dates in Strapi, never in AzuraCast (overwritten
+  at the next save/boot/daily refresh). Saving a *draft* already changes
+  AzuraCast; the site's Rendez-vous text follows on publish. The seed creates
+  playlists when the API key is set, and turns each seed show's `rules` into
+  dates for the next 3 months.
 - Strapi trusts proxy headers (`config/server.ts`, `proxy.koa`) so secure admin
   cookies work behind Caddy.
 
 ## Next steps / TODO
 - Install AzuraCast on the VPS, create the station, upload music, build playlists.
 - "Recently played" UI from the NowPlaying payload's `song_history`.
-- Full station schedule page (the data is already loaded by `getScheduleData`).
+- Full station schedule page (could read every show's `airings` from Strapi).
 - Backups: AzuraCast scheduled backups + `strapi_data`/`strapi_uploads` volumes.

@@ -1,31 +1,30 @@
-import { useQuery } from '@tanstack/react-query'
-import { getScheduleData } from '@/data/loaders/schedule'
-import type { TScheduleSlot, TShow } from '@/types/strapi'
+import { useEffect, useState } from 'react'
+import type { TAiring, TShow } from '@/types/strapi'
 
-/** AzuraCast schedule, shared by every component that needs it. */
-export function useSchedule() {
-  return useQuery({
-    queryKey: ['azuracast', 'schedule'],
-    queryFn: () => getScheduleData(),
-    staleTime: 5 * 60_000,
-  })
-}
+export type TNextSlot = TAiring & { isNow: boolean }
 
 /**
- * The show's current or next slot in the AzuraCast schedule, matched on its
- * `azuracastPlaylist` (case-insensitive, like the on-air match). Slots that
- * already ended are skipped in case the cached schedule went stale.
+ * The show's current or next airing, from the `airings` Strapi computes from
+ * its air dates (the same list it pushes to AzuraCast). AzuraCast's
+ * public schedule only looks ~2 days ahead, too short for monthly shows.
+ *
+ * Evaluated after mount: "now" differs between SSR and the browser, so
+ * rendering it on the server would cause hydration mismatches. Re-evaluated
+ * every minute so "on air" flips without a reload.
  */
-export function useNextSlot(show: Pick<TShow, 'azuracastPlaylist'>): {
-  slot: TScheduleSlot | undefined
-  isPending: boolean
+export function useNextSlot(show: Pick<TShow, 'airings'>): {
+  slot: TNextSlot | undefined
 } {
-  const { data, isPending } = useSchedule()
-  const key = show.azuracastPlaylist?.trim().toLowerCase()
-  if (!key) return { slot: undefined, isPending: false }
-  const now = Date.now()
-  const slot = data?.find(
-    (s) => s.name.trim().toLowerCase() === key && Date.parse(s.end) > now,
-  )
-  return { slot, isPending }
+  const [now, setNow] = useState<number | null>(null)
+  useEffect(() => {
+    setNow(Date.now())
+    const timer = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
+
+  if (now === null) return { slot: undefined }
+  const next = show.airings?.find((a) => Date.parse(a.end) > now)
+  return {
+    slot: next && { ...next, isNow: Date.parse(next.start) <= now },
+  }
 }

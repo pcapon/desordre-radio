@@ -1,5 +1,6 @@
 import type { Core } from '@strapi/strapi';
 import { reconcileShows, showSyncMiddleware } from './azuracast/shows';
+import { applyAdminLayout, registerScheduleFields } from './azuracast/admin-layout';
 
 /**
  * Content types the frontend may read without authentication.
@@ -44,6 +45,7 @@ export default {
    * playlist sync on the Document Service (see src/azuracast/shows.ts).
    */
   register({ strapi }: { strapi: Core.Strapi }) {
+    registerScheduleFields(strapi);
     strapi.documents.use(showSyncMiddleware(strapi) as Parameters<typeof strapi.documents.use>[0]);
   },
 
@@ -58,6 +60,12 @@ export default {
       strapi.log.warn(
         `desordre-radio: could not grant public read permissions: ${error}`,
       );
+    }
+
+    try {
+      await applyAdminLayout(strapi);
+    } catch (error) {
+      strapi.log.warn(`desordre-radio: could not apply the admin layout: ${error}`);
     }
 
     // Link existing shows to their playlists and repair drift; never blocks boot.

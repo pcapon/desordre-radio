@@ -8,9 +8,9 @@ import styles from './NextSlot.module.css'
 import { m } from '#/paraglide/messages'
 
 /**
- * A show's current or next AzuraCast slot. Client-fetched (the schedule is
- * not part of SSR), so it renders nothing until the schedule arrives, and
- * nothing at all when the show has no upcoming slot.
+ * A show's current or next airing (from the show's Strapi-computed
+ * `airings`). Renders nothing during SSR and when the show has no upcoming
+ * airing.
  *
  * - `compact`: one line for cards ("● À l'antenne" / "Prochaine : …").
  * - `full`: the show page block, with a button to join the live stream.
@@ -19,7 +19,7 @@ export function NextSlot({
   show,
   variant = 'compact',
 }: {
-  show: Pick<TShow, 'azuracastPlaylist'>
+  show: Pick<TShow, 'airings'>
   variant?: 'compact' | 'full'
 }) {
   const { slot } = useNextSlot(show)
