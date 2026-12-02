@@ -240,7 +240,7 @@ on ports 8080/8443, then `docker compose up -d --build`, then AzuraCast settings
   design tokens + dark mode, base element styles, and classes shared across
   pages (`page-wrap`, `section-*`, `eyebrow`, `demo-button`, `prose-editorial`).
   `slice-host` is a global marker class (no styles) that makes a parent's hover
-  realign a `SlicedImage`. Keyframes in modules are renamed too: read the scoped
+  slice a `SlicedImage` (desktop; touch screens start sliced and realign in view). Keyframes in modules are renamed too: read the scoped
   name from the module (see `Wordmark.tsx`).
 
 ## Gotchas

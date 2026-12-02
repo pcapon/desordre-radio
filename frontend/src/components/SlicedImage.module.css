@@ -1,6 +1,7 @@
-/* Vertical strips knocked out of line; hovering an ancestor `.slice-host`
-   (or data-mode="intro" on mount) puts them back in order. On touch screens
-   data-inview stands in for hover (see SlicedImage). */
+/* Desktop: a whole picture; hovering an ancestor `.slice-host` knocks its
+   vertical strips out of line. Touch screens: strips out of line by default,
+   realigned while the image is in view (data-inview, see SlicedImage).
+   data-mode="intro" plays the strips settling once, on mount, everywhere. */
 
 .slices {
   position: relative;
@@ -30,14 +31,13 @@
     max-width: none;
     height: 100%;
     object-fit: cover;
-    transform: translateY(var(--off)) scale(var(--zoom));
     transition: transform 750ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  /* RGB-split copy on top of each strip; it fades out as the strips realign. */
+  /* RGB-split copy on top of each strip; it fades in as the strips split. */
   & img.ca {
     filter: url(#chromatic-aberration);
-    opacity: 0.75;
+    opacity: 0;
     transition: transform 750ms cubic-bezier(0.16, 1, 0.3, 1),
       opacity 600ms ease;
   }
@@ -50,35 +50,52 @@
     z-index: 1;
     width: 1px;
     background: rgba(0, 0, 0, 0.55);
+    opacity: 0;
     transition: opacity 500ms ease;
   }
 }
 
-/* Realigned: the host is hovered/focused, or (touch) the image is in view. */
-:global(.slice-host):is(:hover, :focus-within) .slice,
-.slices[data-inview="true"] .slice {
-  & img {
-    transform: none;
+/* Sliced. Desktop: while the host is hovered/focused (a tap's sticky
+   :hover must not slice on touch, hence the media query). Touch: by default,
+   realigned while the image is in view. */
+@media (hover: hover) {
+  :global(.slice-host):is(:hover, :focus-within) .slices[data-mode="hover"] .slice {
+    & img {
+      transform: translateY(var(--off)) scale(var(--zoom));
+    }
+    & img.ca {
+      opacity: 0.75;
+    }
+    &::before {
+      opacity: 1;
+    }
   }
-  & img.ca,
-  &::before {
-    opacity: 0;
+}
+
+@media (hover: none) {
+  .slices[data-mode="hover"]:not([data-inview="true"]) .slice {
+    & img {
+      transform: translateY(var(--off)) scale(var(--zoom));
+    }
+    & img.ca {
+      opacity: 0.75;
+    }
+    &::before {
+      opacity: 1;
+    }
   }
 }
 
 .slices[data-mode="intro"] .slice {
   & img {
-    transform: none;
     animation: slice-in 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   & img.ca {
-    opacity: 0;
     animation: slice-in 800ms cubic-bezier(0.16, 1, 0.3, 1) both,
       ca-out 600ms ease both;
   }
   &::before {
-    opacity: 0;
-    transition-delay: 500ms;
+    animation: seam-out 500ms ease 500ms both;
   }
 }
 
@@ -94,11 +111,18 @@
   }
 }
 
+@keyframes seam-out {
+  from {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .slice img {
     transition: none;
   }
-  .slices[data-mode="intro"] .slice img {
+  .slices[data-mode="intro"] .slice img,
+  .slices[data-mode="intro"] .slice::before {
     animation: none;
   }
 }

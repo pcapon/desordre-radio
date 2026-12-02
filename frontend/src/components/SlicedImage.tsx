@@ -12,8 +12,9 @@ interface SlicedImageProps {
   slices?: number
   seed?: number
   /**
-   * "hover": strips realign while an ancestor `.slice-host` is hovered, or,
-   * on touch screens, while the image crosses the middle of the viewport.
+   * "hover": on desktop, a whole picture whose strips split while an
+   * ancestor `.slice-host` is hovered; on touch screens, split strips that
+   * realign while the image crosses the middle of the viewport.
    * "intro": strips start out of line and settle once, on mount.
    */
   mode?: 'hover' | 'intro'
@@ -21,8 +22,8 @@ interface SlicedImageProps {
 }
 
 /**
- * An image cut into vertical strips knocked out of line, the "désordre",
- * which slide back into a single picture on hover.
+ * An image cut into vertical strips knocked out of line, the "désordre":
+ * on hover (desktop), or until scrolled into view (touch).
  */
 export function SlicedImage({
   src,
