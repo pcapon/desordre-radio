@@ -2,7 +2,21 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--bg);
+  /* Blur only, no tint or colour shift: over the plain page the bar is
+     invisible, content scrolling under it is blurred. */
+  background: transparent;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+
+  /* Open burger menu: header and panel read as one solid sheet. */
+  &[data-menu-open="true"] {
+    background: var(--bg);
+  }
+
+  /* No backdrop-filter support: keep it opaque so text stays readable. */
+  @supports not (backdrop-filter: blur(1px)) {
+    background: var(--bg);
+  }
 }
 
 .nav {
