@@ -38,7 +38,14 @@
   --font-display: "Anybody", "Helvetica Neue", sans-serif;
   --header-height: 4rem;
   --live: #ff3b2f; /* "on air" red, used only while the live stream plays */
-  --player-height: 76px;
+  /* Floating player: card height + gap around it. --player-height is the
+     space reserved at the bottom of the page (card + gap above and below). */
+  --player-card: 84px;
+  --player-gap: 1rem;
+  --player-height: calc(var(--player-card) + 2 * var(--player-gap));
+  /* Halo under the floating player: a soft drop shadow by day... */
+  --dock-glow: 0 24px 48px -16px rgb(26 9 4 / 0.55),
+    0 2px 6px rgb(26 9 4 / 0.18);
   --radius: 0;
 
   /* Legacy names still used by blog/blocks markup. */
@@ -70,6 +77,9 @@
   --dock-fg: #1a0904;
   --dock-soft: #6b1806;
   --dock-live: #ffffff; /* the red "on air" dot would vanish on orange */
+  /* ...and an orange glow by night, like a lit sign on a black wall. */
+  --dock-glow: 0 0 56px -6px rgb(249 70 28 / 0.55),
+    0 20px 40px -12px rgb(0 0 0 / 0.8);
   --split-a: #f9461c;
   --split-b: #a51c00;
   --split-c: #4a0c00;
@@ -89,6 +99,9 @@
     --dock-fg: #1a0904;
     --dock-soft: #6b1806;
     --dock-live: #ffffff; /* the red "on air" dot would vanish on orange */
+  /* ...and an orange glow by night, like a lit sign on a black wall. */
+  --dock-glow: 0 0 56px -6px rgb(249 70 28 / 0.55),
+    0 20px 40px -12px rgb(0 0 0 / 0.8);
     --split-a: #f9461c;
     --split-b: #a51c00;
     --split-c: #4a0c00;
@@ -167,6 +180,13 @@ a {
 .page-wrap {
   width: min(1600px, calc(100% - 2rem));
   margin-inline: auto;
+}
+
+@media (max-width: 860px) {
+  :root {
+    --player-card: 68px;
+    --player-gap: 0.5rem;
+  }
 }
 
 @media (min-width: 768px) {

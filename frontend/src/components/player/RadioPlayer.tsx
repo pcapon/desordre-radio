@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   Loader2,
   Pause,
   Play,
-  Radio,
   Volume1,
   Volume2,
   VolumeX,
@@ -85,155 +85,153 @@ export function RadioPlayer() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  const progressFill = `${duration ? (Math.min(currentTime, duration) / duration) * 100 : 0}%`
+
   return (
     <div className={styles.player} role="region" aria-label={m.player_region()}>
-      <div className={`page-wrap ${styles.inner}`}>
-        {/* Now playing */}
-        <div className="flex min-w-0 items-center gap-3">
-          <div className={styles.art}>
-            {artworkUrl ? (
-              <StrapiImage
-                src={artworkUrl}
-                alt={liveTitle ?? trackTitle}
-                className="h-full w-full"
-              />
-            ) : (
-              <span className={styles.artFallback} aria-hidden="true">
-                d
-              </span>
-            )}
-          </div>
-          <div className="min-w-0">
-            <p className={styles.kicker}>
-              {isLive ? (
-                <>
-                  <span className={styles.liveDot} data-on={liveActive} />{' '}
-                  {m.player_live()}
-                </>
-              ) : hasTrack ? (
-                m.player_replay()
-              ) : nowPlaying?.title ? (
-                m.player_on_air()
-              ) : (
-                STATION_NAME
-              )}
-            </p>
-            {track?.href ? (
-              <Link to={track.href} className={`${styles.title} truncate`}>
-                {liveTitle}
-              </Link>
-            ) : (
-              <p className={`${styles.title} truncate`}>
-                {liveTitle ?? m.player_tap_to_listen()}
-              </p>
-            )}
-            {liveSubtitle && (
-              <p className={`${styles.subtitle} truncate`}>{liveSubtitle}</p>
-            )}
-          </div>
-        </div>
+      {/* Transport first, as in a hand-held radio: the big button leads. */}
+      <button
+        type="button"
+        onClick={onPrimary}
+        className={styles.play}
+        aria-label={isPlaying ? m.player_pause() : m.player_play()}
+      >
+        {isLoading ? (
+          <Loader2 className="h-8 w-8 animate-spin" />
+        ) : isPlaying ? (
+          <Pause className="h-8 w-8" fill="currentColor" strokeWidth={0} />
+        ) : (
+          <Play
+            className="h-8 w-8 translate-x-[2px]"
+            fill="currentColor"
+            strokeWidth={0}
+          />
+        )}
+      </button>
 
-        {/* Transport + progress */}
-        <div className={styles.center}>
-          <button
-            type="button"
-            onClick={onPrimary}
-            className={styles.play}
-            aria-label={isPlaying ? m.player_pause() : m.player_play()}
-          >
-            {isLoading ? (
-              <Loader2 className="h-6 w-6 animate-spin" />
-            ) : isPlaying ? (
-              <Pause className="h-6 w-6" />
-            ) : (
-              <Play className="h-6 w-6 translate-x-[1px]" />
-            )}
-          </button>
-
-          {isLive || !hasTrack ? (
-            <div
-              className={styles.spectrum}
-              data-on={liveActive}
-              aria-hidden="true"
-            >
-              {SPECTRUM.map(([h, d], i) => (
-                <span
-                  key={i}
-                  style={
-                    { '--h': h, '--d': `${d}ms` } as React.CSSProperties
-                  }
-                />
-              ))}
-            </div>
+      {/* Now playing */}
+      <div className={styles.now}>
+        <div className={styles.art}>
+          {artworkUrl ? (
+            <StrapiImage
+              src={artworkUrl}
+              alt={liveTitle ?? trackTitle}
+              className="h-full w-full"
+            />
           ) : (
-            <div className={styles.progress}>
-              <span className={styles.time}>
-                {formatTime(currentTime)}
-              </span>
-              <input
-                type="range"
-                className={`${styles.range} ${styles.seek}`}
-                min={0}
-                max={duration || 0}
-                step={1}
-                value={Math.min(currentTime, duration || 0)}
-                onChange={(e) => player.seek(Number(e.target.value))}
-                aria-label={m.player_seek()}
-                style={
-                  {
-                    '--fill': `${duration ? (Math.min(currentTime, duration) / duration) * 100 : 0}%`,
-                  } as React.CSSProperties
-                }
-              />
-              <span className={styles.time}>
-                {formatTime(duration)}
-              </span>
-            </div>
+            <span className={styles.artFallback} aria-hidden="true">
+              d
+            </span>
           )}
         </div>
+        <div className="min-w-0">
+          {/* Live is already shown by the LIVE badge on the right. */}
+          {!isLive && (
+            <p className={styles.kicker}>
+              {hasTrack
+                ? m.player_replay()
+                : nowPlaying?.title
+                  ? m.player_on_air()
+                  : STATION_NAME}
+            </p>
+          )}
+          {track?.href ? (
+            <Link to={track.href} className={styles.title}>
+              <Marquee>{liveTitle}</Marquee>
+            </Link>
+          ) : (
+            <p className={styles.title}>
+              <Marquee>{liveTitle ?? m.player_tap_to_listen()}</Marquee>
+            </p>
+          )}
+          {liveSubtitle && (
+            <p className={styles.subtitle}>
+              <Marquee>{liveSubtitle}</Marquee>
+            </p>
+          )}
+        </div>
+      </div>
 
-        {/* Live shortcut + volume */}
-        <div className={styles.right}>
+      {/* Level meter (live) or seek bar (replay) */}
+      {isLive || !hasTrack ? (
+        <div className={styles.spectrum} data-on={liveActive} aria-hidden="true">
+          {SPECTRUM.map(([h, d], i) => (
+            <span
+              key={i}
+              style={{ '--h': h, '--d': `${d}ms` } as React.CSSProperties}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className={styles.progress}>
+          <span className={styles.time}>{formatTime(currentTime)}</span>
+          <input
+            type="range"
+            className={`${styles.range} ${styles.seek}`}
+            min={0}
+            max={duration || 0}
+            step={1}
+            value={Math.min(currentTime, duration || 0)}
+            onChange={(e) => player.seek(Number(e.target.value))}
+            aria-label={m.player_seek()}
+            style={{ '--fill': progressFill } as React.CSSProperties}
+          />
+          <span className={styles.time}>{formatTime(duration)}</span>
+        </div>
+      )}
+
+      {/* Live badge + volume */}
+      <div className={styles.right}>
+        <button
+          type="button"
+          onClick={() => player.play(LIVE_TRACK)}
+          className={styles.liveBtn}
+          data-active={liveActive}
+          aria-pressed={liveActive}
+        >
+          <span className={styles.liveRing} aria-hidden="true" />
+          <span className="hidden sm:inline">{m.player_live_title()}</span>
+        </button>
+
+        <div className={styles.volume}>
           <button
             type="button"
-            onClick={() => player.play(LIVE_TRACK)}
-            className={`${styles.liveBtn} ${liveActive ? styles.active : ''}`}
-            aria-pressed={liveActive}
+            onClick={player.toggleMuted}
+            className={styles.iconBtn}
+            aria-label={player.muted ? m.player_unmute() : m.player_mute()}
+            title={player.muted ? m.player_unmute_title() : m.player_mute_title()}
           >
-            <Radio className="h-4 w-4" />
-            <span className="hidden sm:inline">{m.player_live_title()}</span>
+            <VolumeIcon muted={player.muted} volume={player.volume} />
           </button>
-
-          <div className={styles.volume}>
-            <button
-              type="button"
-              onClick={player.toggleMuted}
-              className={styles.iconBtn}
-              aria-label={player.muted ? m.player_unmute() : m.player_mute()}
-              title={player.muted ? m.player_unmute_title() : m.player_mute_title()}
-            >
-              <VolumeIcon muted={player.muted} volume={player.volume} />
-            </button>
-            <div className={styles.volumePop}>
-              <input
-                type="range"
-                className={`${styles.range} ${styles.volumeRange}`}
-                min={0}
-                max={1}
-                step={0.01}
-                value={player.muted ? 0 : player.volume}
-                onChange={(e) => player.setVolume(Number(e.target.value))}
-                aria-label={m.player_volume()}
-                style={
-                  {
-                    '--fill': `${(player.muted ? 0 : player.volume) * 100}%`,
-                  } as React.CSSProperties
-                }
-              />
-            </div>
+          <div className={styles.volumePop}>
+            <input
+              type="range"
+              className={`${styles.range} ${styles.volumeRange}`}
+              min={0}
+              max={1}
+              step={0.01}
+              value={player.muted ? 0 : player.volume}
+              onChange={(e) => player.setVolume(Number(e.target.value))}
+              aria-label={m.player_volume()}
+              style={
+                {
+                  '--fill': `${(player.muted ? 0 : player.volume) * 100}%`,
+                } as React.CSSProperties
+              }
+            />
           </div>
         </div>
       </div>
+
+      {/* Small screens hide the seek bar: a hairline along the bottom edge
+          still shows how far the replay is. */}
+      {hasTrack && !isLive && (
+        <span
+          className={styles.miniProgress}
+          style={{ '--fill': progressFill } as React.CSSProperties}
+          aria-hidden="true"
+        />
+      )}
     </div>
   )
 }
@@ -246,7 +244,54 @@ const SPECTRUM: Array<[number, number]> = [
 ]
 
 function VolumeIcon({ muted, volume }: { muted: boolean; volume: number }) {
-  if (muted || volume === 0) return <VolumeX className="h-5 w-5" />
-  if (volume < 0.5) return <Volume1 className="h-5 w-5" />
-  return <Volume2 className="h-5 w-5" />
+  if (muted || volume === 0) return <VolumeX className="h-6 w-6" />
+  if (volume < 0.5) return <Volume1 className="h-6 w-6" />
+  return <Volume2 className="h-6 w-6" />
+}
+
+/* Text that scrolls sideways only when it doesn't fit (mostly on phones);
+   otherwise it is a plain ellipsis. The first copy is measured; a second,
+   aria-hidden copy follows it so the loop is seamless (-50% = one copy). */
+function Marquee({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLSpanElement>(null)
+  const text = useRef<HTMLSpanElement>(null)
+  // Loop duration in seconds, or null when the text fits.
+  const [duration, setDuration] = useState<number | null>(null)
+
+  useEffect(() => {
+    const boxEl = box.current
+    const textEl = text.current
+    if (!boxEl || !textEl) return
+    const measure = () => {
+      const width = textEl.scrollWidth
+      // ~40px/s, plus the hold at the start built into the keyframes.
+      setDuration(width > boxEl.clientWidth + 1 ? width / 40 + 2 : null)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(boxEl)
+    return () => observer.disconnect()
+  }, [children])
+
+  return (
+    <span
+      ref={box}
+      className={styles.marquee}
+      data-on={duration !== null}
+      style={
+        duration ? ({ '--dur': `${duration}s` } as React.CSSProperties) : undefined
+      }
+    >
+      <span className={styles.marqueeTrack}>
+        <span ref={text} className={styles.marqueeItem}>
+          {children}
+        </span>
+        {duration !== null && (
+          <span className={styles.marqueeItem} aria-hidden="true">
+            {children}
+          </span>
+        )}
+      </span>
+    </span>
+  )
 }

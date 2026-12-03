@@ -1,32 +1,44 @@
-/* Persistent radio player, docked at the bottom on every page. */
+/* Persistent radio player: a card floating above the bottom of every page.
+   Square corners like the rest of the site; the halo (--dock-glow) is a drop
+   shadow by day and an orange glow by night. */
 
 .player {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 50%;
+  bottom: calc(var(--player-gap) + env(safe-area-inset-bottom, 0px));
   z-index: 60;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1.5rem;
+  width: min(1120px, calc(100% - 2 * var(--player-gap)));
+  height: var(--player-card);
+  padding: 0 1.25rem 0 0.75rem;
   background: var(--dock);
   color: var(--dock-fg);
-  /* Hairline so the dock stays distinct when it meets the footer. */
-  border-top: 1px solid color-mix(in oklab, var(--dock-fg) 15%, transparent);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: var(--dock-glow);
+  transform: translateX(-50%);
+  animation: rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 24px);
+  }
+}
+
+.now {
+  display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 1.25rem;
-  min-height: var(--player-height);
+  gap: 0.9rem;
 }
-
-/* ---- Now playing ---- */
 
 .art {
   position: relative;
-  height: 48px;
-  width: 48px;
+  height: 56px;
+  width: 56px;
   flex-shrink: 0;
   overflow: hidden;
 
@@ -62,25 +74,13 @@
   color: var(--dock-soft);
 }
 
-.liveDot {
-  display: inline-block;
-  height: 7px;
-  width: 7px;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: currentColor;
-
-  &[data-on="true"] {
-    background: var(--dock-live);
-  }
-}
-
 .title {
   display: block;
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1.2rem;
   font-weight: 500;
-  letter-spacing: -0.02em;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
   color: var(--dock-fg);
   text-decoration: none;
 }
@@ -92,23 +92,76 @@ a.title:hover {
 
 .subtitle {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--dock-soft);
+}
+
+/* ---- Scrolling title ---- */
+
+.marquee {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+
+  /* Fits: a plain ellipsis. */
+  &:not([data-on="true"]) .marqueeItem {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Overflows: soft edges, and the track loops. Hover pauses it. */
+  &[data-on="true"] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 0.5rem,
+      #000 calc(100% - 1.5rem),
+      transparent
+    );
+  }
+
+  &[data-on="true"] .marqueeTrack {
+    animation: marquee var(--dur, 12s) linear infinite;
+  }
+
+  &:hover .marqueeTrack {
+    animation-play-state: paused;
+  }
+}
+
+.marqueeTrack {
+  display: block;
+
+  [data-on="true"] > & {
+    display: inline-flex;
+  }
+}
+
+.marqueeItem {
+  /* Gap between the end of the text and its next copy. */
+  [data-on="true"] & {
+    padding-right: 2.5rem;
+  }
+}
+
+/* Hold still for a moment at the start of each loop, then scroll one copy. */
+@keyframes marquee {
+  0%,
+  15% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
 /* ---- Transport + progress ---- */
 
-.center {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  justify-self: center;
-}
-
 .play {
   display: inline-flex;
-  height: 46px;
-  width: 46px;
+  height: 60px;
+  width: 60px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
@@ -116,9 +169,14 @@ a.title:hover {
   background: none;
   color: var(--dock-fg);
   cursor: pointer;
+  transition: transform 160ms ease, opacity 160ms ease;
 
   &:hover {
     opacity: 0.7;
+  }
+
+  &:active {
+    transform: scale(0.92);
   }
 }
 
@@ -126,7 +184,7 @@ a.title:hover {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  width: clamp(160px, 30vw, 400px);
+  width: clamp(180px, 24vw, 340px);
 }
 
 .time {
@@ -148,8 +206,8 @@ a.title:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 22px;
-  width: clamp(160px, 30vw, 400px);
+  height: 26px;
+  width: clamp(140px, 20vw, 260px);
 
   & span {
     height: 100%;
@@ -184,31 +242,71 @@ a.title:hover {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
+/* "◉ LIVE" badge: outlined when the live stream is not playing, filled (the
+   dock colours inverted) while it is. A state indicator, not a decoration. */
 .liveBtn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  border: 0;
+  gap: 0.55rem;
+  height: 36px;
+  padding: 0 0.8rem;
+  border: 1px solid color-mix(in oklab, var(--dock-fg) 35%, transparent);
   background: none;
-  color: var(--dock-soft);
-  padding: 0.4rem 0;
+  color: var(--dock-fg);
   font: inherit;
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease,
+    border-color 180ms ease;
 
-  &:hover,
-  &.active {
-    color: var(--dock-fg);
+  &:hover {
+    border-color: var(--dock-fg);
   }
 
-  &.active svg {
-    color: var(--dock-live);
+  &[data-active="true"] {
+    border-color: var(--dock-fg);
+    background: var(--dock-fg);
+    color: var(--dock);
+  }
+}
+
+/* Ring with a dot, as in the Figma badge. The dot turns "on air" red and
+   pulses while the live stream plays. */
+.liveRing {
+  position: relative;
+  height: 16px;
+  width: 16px;
+  flex-shrink: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  [data-active="true"] > & {
+    border-color: var(--dock-live);
+
+    &::after {
+      background: var(--dock-live);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
   }
 }
 
@@ -238,19 +336,31 @@ a.title:hover {
 
 .volumePop {
   position: absolute;
-  bottom: 100%;
+  /* Clears the card's bottom padding so the panel starts at the card's top
+     edge; the transparent ::before bridges the gap for the pointer. */
+  bottom: calc(100% + (var(--player-card) - 100%) / 2);
   left: 50%;
   z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 136px;
+  width: 44px;
+  height: 140px;
   background: var(--dock);
+  box-shadow: var(--dock-glow);
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, 6px);
   transition: opacity 180ms ease, transform 250ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 1.5rem;
+  }
 
   .volume:is(:hover, :focus-within) & {
     opacity: 1;
@@ -343,19 +453,68 @@ a.title:hover {
   transform: rotate(-90deg);
 }
 
+/* Hairline progress along the bottom edge, small screens only. */
+.miniProgress {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(
+    to right,
+    var(--dock-fg) var(--fill, 0%),
+    color-mix(in oklab, var(--dock-fg) 20%, transparent) var(--fill, 0%)
+  );
+}
+
 @media (max-width: 860px) {
   .progress,
   .spectrum,
   .volumePop {
     display: none;
   }
-  .inner {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 0.75rem;
+  .miniProgress {
+    display: block;
+  }
+  .player {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.6rem;
+    padding: 0 0.75rem 0 0.25rem;
+  }
+  .play {
+    height: 52px;
+    width: 52px;
+  }
+  .art {
+    height: 44px;
+    width: 44px;
+  }
+  .title {
+    font-size: 1rem;
+  }
+  .subtitle {
+    font-size: 0.75rem;
+  }
+  .right {
+    gap: 0.4rem;
+  }
+  .liveBtn {
+    height: 32px;
+    padding: 0 0.55rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .player {
+    animation: none;
+  }
+  .liveRing::after {
+    animation: none !important;
+  }
+  .marquee[data-on="true"] .marqueeTrack {
+    animation: none;
+  }
   .range::-webkit-slider-thumb {
     transition: none;
   }
