@@ -1,7 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import { reconcileShows, showSyncMiddleware } from './azuracast/shows';
 import { applyAdminLayout, registerScheduleFields } from './azuracast/admin-layout';
-import { airingAudioUpload } from './azuracast/media';
+import { airingAudioPreview, airingAudioStream, airingAudioUpload } from './azuracast/media';
 
 /**
  * Content types the frontend may read without authentication.
@@ -69,7 +69,8 @@ export default {
       strapi.log.warn(`desordre-radio: could not apply the admin layout: ${error}`);
     }
 
-    // Airing audio upload from the show calendar, relayed to AzuraCast (admins only).
+    // Airing audio from the show calendar, relayed to/from AzuraCast: upload
+    // and preview links for admins; the stream itself is checked by signature.
     strapi.server.routes({
       type: 'admin',
       prefix: '/azuracast',
@@ -79,6 +80,18 @@ export default {
           path: '/airing-audio',
           handler: airingAudioUpload(strapi),
           config: { policies: ['admin::isAuthenticatedAdmin'] },
+        },
+        {
+          method: 'GET',
+          path: '/airing-audio/:id/preview',
+          handler: airingAudioPreview(),
+          config: { policies: ['admin::isAuthenticatedAdmin'] },
+        },
+        {
+          method: 'GET',
+          path: '/airing-audio/:id/stream',
+          handler: airingAudioStream(strapi),
+          config: { auth: false },
         },
       ],
     } as unknown as Parameters<typeof strapi.server.routes>[0]);

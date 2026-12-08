@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import styled from 'styled-components';
 import {
   Box,
@@ -534,10 +534,26 @@ function AudioField({
 }) {
   // Not useFetchClient: it aborts requests when the row unmounts (filter
   // toggled, list re-rendered); an upload must outlive its row.
-  const { post } = getFetchClient();
+  const { post, get } = getFetchClient();
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Signed stream URL while the preview player is open. */
+  const [previewSrc, setPreviewSrc] = useState<string | null>(null);
+  const mediaId = airing.media?.id;
+  useEffect(() => setPreviewSrc(null), [mediaId]);
+
+  const togglePreview = async () => {
+    if (previewSrc) return setPreviewSrc(null);
+    if (!mediaId) return;
+    setError(null);
+    try {
+      const res = await get<{ url: string }>(`/azuracast/airing-audio/${mediaId}/preview`);
+      setPreviewSrc(res.data.url);
+    } catch (err) {
+      setError(`Preview failed: ${errorMessage(err)}`);
+    }
+  };
 
   const sendChunk = async (form: FormData) => {
     for (let attempt = 1; ; attempt++) {
@@ -613,7 +629,24 @@ function AudioField({
           if (file) void upload(file);
         }}
       />
+      {previewSrc && (
+        <audio
+          controls
+          autoPlay
+          src={previewSrc}
+          style={{ height: 32 }}
+          onError={() => {
+            setPreviewSrc(null);
+            setError('Preview failed: AzuraCast could not serve the file.');
+          }}
+        />
+      )}
       <Box marginLeft="auto" />
+      {airing.media && (
+        <Button type="button" size="S" variant="tertiary" disabled={uploading} onClick={() => void togglePreview()}>
+          {previewSrc ? 'Close player' : 'Listen'}
+        </Button>
+      )}
       <Button
         type="button"
         size="S"

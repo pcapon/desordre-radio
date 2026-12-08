@@ -191,3 +191,15 @@ export async function createRotationPlaylist(name: string): Promise<AzuraPlaylis
 export async function deleteMedia(id: number): Promise<void> {
   await request('DELETE', `/file/${id}`);
 }
+
+/**
+ * The raw audio of a media file (AzuraCast `/file/<id>/play`), forwarding an
+ * HTTP Range so players can seek. The caller streams the body.
+ */
+export function streamMedia(id: number, range: string | undefined, signal: AbortSignal): Promise<Response> {
+  const { url, station, key } = config();
+  return fetch(`${url}/api/station/${station}/file/${id}/play`, {
+    headers: { 'X-API-Key': key, ...(range ? { Range: range } : {}) },
+    signal,
+  });
+}

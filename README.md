@@ -97,7 +97,7 @@ and Strapi owns the link.
 - **Audio of a pre-recorded airing**, also in Strapi: under the calendar,
   *Upcoming airings* lists every coming date with its file (or *No audio*;
   *Only without audio* filters the missing ones). *Upload a file* on a row,
-  then save the show. The file goes straight to AzuraCast
+  then save the show; *Listen* plays the file back from AzuraCast. The file goes straight to AzuraCast
   (folder `airings/`, in 10 MB chunks); Strapi keeps only its ID (♪ on the
   calendar and in *Upcoming airings*). The show's playlist always holds just
   the file of the airing on air or next, switched within 5 min after each

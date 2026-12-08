@@ -112,7 +112,11 @@ configured in the AzuraCast UI.
   click toggles a day (with the bar's times) and clicking a day's time edits
   that airing's times. Under it, an *Upcoming airings* list shows every coming
   date with its audio and an upload button per row (`AudioField`; filter
-  "Only without audio"). Applied patterns show as removable tags (text only,
+  "Only without audio"), plus *Listen*: `GET /azuracast/airing-audio/:id/preview`
+  (admin) returns a signed URL (HMAC with `ADMIN_JWT_SECRET`, 6 h) to
+  `GET /azuracast/airing-audio/:id/stream` (`auth: false`, signature checked),
+  which relays AzuraCast `/file/<id>/play` with Range (seeking); an `<audio>`
+  element can't send the admin token, hence the signature. Applied patterns show as removable tags (text only,
   dates stay). An edit-view side panel (`UpcomingAiringsPanel`) lists
   every upcoming date by month (♪ = has audio), read live from the form
   (`useForm`), with an "unsaved" warning.

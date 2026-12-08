@@ -17,8 +17,14 @@
  *   that window is over.
  * - Cleanup (nightly): files in `airings/` that no airing points to and no
  *   playlist holds (replaced or abandoned uploads) are deleted from AzuraCast.
+ * - Preview: the admin asks `GET /azuracast/airing-audio/:id/preview` for a
+ *   signed, expiring URL (an <audio> element can't send the admin token), and
+ *   `GET /azuracast/airing-audio/:id/stream` relays the file from AzuraCast
+ *   with Range support.
  */
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { openAsBlob } from 'node:fs';
+import { Readable } from 'node:stream';
 import { unlink } from 'node:fs/promises';
 import type { Core } from '@strapi/strapi';
 import * as azuracast from './client';
@@ -265,4 +271,78 @@ export async function cleanupAiringMedia(strapi: Core.Strapi): Promise<void> {
     await azuracast.deleteMedia(media.id);
     strapi.log.info(`azuracast: deleted unused airing audio "${media.path}"`);
   }
+}
+
+// ---- preview ------------------------------------------------------------------------
+
+/** How long a preview link stays valid (covers listening and seeking). */
+const PREVIEW_TTL_S = 6 * 3600;
+
+const previewSecret = () => process.env.ADMIN_JWT_SECRET || process.env.APP_KEYS || '';
+const sign = (id: number, exp: number) =>
+  createHmac('sha256', previewSecret()).update(`airing-audio:${id}:${exp}`).digest('hex');
+
+type RouteCtx = {
+  params: Record<string, string>;
+  query: Record<string, string | undefined>;
+  get: (header: string) => string;
+  set: (header: string, value: string) => void;
+  req: { on: (event: 'close', cb: () => void) => void };
+  status: number;
+  body: unknown;
+};
+
+/** `GET /azuracast/airing-audio/:id/preview` (admin): a signed stream URL. */
+export function airingAudioPreview() {
+  return async (ctx: RouteCtx) => {
+    const id = Number(ctx.params.id);
+    if (!Number.isInteger(id) || id <= 0 || !previewSecret()) {
+      ctx.status = 400;
+      ctx.body = { error: { message: 'invalid media ID' } };
+      return;
+    }
+    const exp = Math.floor(Date.now() / 1000) + PREVIEW_TTL_S;
+    ctx.body = { url: `/azuracast/airing-audio/${id}/stream?exp=${exp}&sig=${sign(id, exp)}` };
+  };
+}
+
+/** `GET /azuracast/airing-audio/:id/stream?exp&sig` (no session, signed): the audio. */
+export function airingAudioStream(strapi: Core.Strapi) {
+  return async (ctx: RouteCtx) => {
+    const id = Number(ctx.params.id);
+    const exp = Number(ctx.query.exp);
+    const sig = Buffer.from(String(ctx.query.sig ?? ''), 'hex');
+    const expected = Buffer.from(sign(id, exp), 'hex');
+    const valid =
+      Number.isInteger(id) && exp > Date.now() / 1000 && sig.length === expected.length && timingSafeEqual(sig, expected);
+    if (!valid || !azuracast.isEnabled()) {
+      ctx.status = 403;
+      ctx.body = { error: { message: 'invalid or expired preview link' } };
+      return;
+    }
+
+    // Stop pulling from AzuraCast when the player goes away (seek, close).
+    const abort = new AbortController();
+    ctx.req.on('close', () => abort.abort());
+    try {
+      const res = await azuracast.streamMedia(id, ctx.get('Range') || undefined, abort.signal);
+      ctx.status = res.status;
+      if (!res.ok || !res.body) {
+        ctx.body = { error: { message: `AzuraCast answered ${res.status}` } };
+        return;
+      }
+      for (const header of ['Content-Type', 'Content-Length', 'Content-Range', 'Last-Modified', 'ETag']) {
+        const value = res.headers.get(header);
+        if (value) ctx.set(header, value);
+      }
+      ctx.set('Accept-Ranges', 'bytes');
+      ctx.set('Cache-Control', 'private, max-age=3600');
+      ctx.body = Readable.fromWeb(res.body as Parameters<typeof Readable.fromWeb>[0]);
+    } catch (err) {
+      if (abort.signal.aborted) return;
+      strapi.log.warn(`azuracast: airing audio preview failed: ${err}`);
+      ctx.status = 502;
+      ctx.body = { error: { message: 'AzuraCast unreachable' } };
+    }
+  };
 }
