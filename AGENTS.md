@@ -233,6 +233,8 @@ npx create-strapi@latest backend --no-run --typescript --use-npm \
 
 ### Root `.env` (docker-compose) — see `.env.example`
 - Domains/TLS: `CADDY_EMAIL`, `SITE_DOMAIN`, `CMS_DOMAIN`, `RADIO_DOMAIN`.
+- `TZ` (default `Europe/Paris`): time zone of the Strapi and frontend
+  containers (cron times, logs, SSR).
 - AzuraCast: `AZURACAST_STATION` (station short name), `AZURACAST_UPSTREAM`
   (where Caddy and Strapi reach AzuraCast, default `host.docker.internal:8080`),
   `AZURACAST_API_KEY` (Strapi's show/playlist sync; empty = off).
@@ -290,6 +292,9 @@ on ports 8080/8443, then `docker compose up -d --build`, then AzuraCast settings
   is absent (the player then only shows the seeded value).
 - The station **short name** must equal `AZURACAST_STATION`; the stream path
   assumes the default mount `radio.mp3`.
+- Air times (`schedule.dates`) are in the **AzuraCast station's time zone**
+  (Station → Edit Profile), not `TZ`: keep both on `Europe/Paris`. The site
+  formats airing times in `Europe/Paris` (`STATION_TIME_ZONE`, `lib/format.ts`).
 - Docker-published ports bypass `ufw`; filter AzuraCast's extra ports at the
   provider firewall.
 - pnpm 11 reads build-script approvals from `frontend/pnpm-workspace.yaml`

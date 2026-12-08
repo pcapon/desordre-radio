@@ -39,6 +39,7 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      TZ: ${TZ:-Europe/Paris}
       HOST: 0.0.0.0
       PORT: 1337
       PUBLIC_URL: https://${CMS_DOMAIN:-cms.localhost}
@@ -50,7 +51,7 @@ services:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
       DATABASE_CLIENT: sqlite
       DATABASE_FILENAME: data/strapi.db
-      # Show ↔ playlist sync and draft episodes (off when the API key is empty).
+      # Show ↔ playlist sync and draft replays (off when the API key is empty).
       AZURACAST_API_URL: http://${AZURACAST_UPSTREAM:-host.docker.internal:8080}
       AZURACAST_STATION: ${AZURACAST_STATION:-desordre_radio}
       AZURACAST_API_KEY: ${AZURACAST_API_KEY:-}
@@ -82,6 +83,7 @@ services:
     restart: unless-stopped
     depends_on: [strapi]
     environment:
+      TZ: ${TZ:-Europe/Paris}
       PORT: 3000
 
 volumes:

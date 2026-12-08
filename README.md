@@ -22,7 +22,7 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d   # Strapi 
 docker compose -f docker-compose.yml -f docker-compose.dev.yml exec strapi npm run seed
 ```
 - AzuraCast: on first start, create the admin and a station with short name
-  `AZURACAST_STATION`, then an API key in `AZURACAST_API_KEY` (root `.env`)
+  `AZURACAST_STATION` and time zone `Europe/Paris`, then an API key in `AZURACAST_API_KEY` (root `.env`)
   for the show ↔ playlist sync. Strapi reaches it at `http://azuracast:8080`.
 - Optional `.env.azuracast` (git-ignored) holds AzuraCast settings, e.g.
   `MYSQL_PASSWORD` when reusing the volumes of an earlier standalone install
@@ -59,7 +59,7 @@ docker compose up -d --build
 
 **3. Configure AzuraCast** at `https://RADIO_DOMAIN`:
 - Create the admin account and a station whose **short name** matches
-  `AZURACAST_STATION` in `.env`.
+  `AZURACAST_STATION` in `.env`, with time zone **Europe/Paris** (same as `TZ`).
 - *System Settings*: Base URL `https://RADIO_DOMAIN`; keep **Use Web Proxy for
   Radio** and **High-Performance Now Playing Updates** on; leave LetsEncrypt
   off (Caddy handles TLS).
