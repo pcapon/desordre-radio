@@ -3,17 +3,19 @@
  * - a show saved without `azuracastPlaylistId` gets a new playlist named after
  *   its title; saved with an ID, it links that playlist and renames it;
  * - `azuracastPlaylist` always mirrors the title. It is the key the frontend
- *   and the draft-episode cron match against now-playing and the schedule,
+ *   and the draft-replay cron match against now-playing and the schedule,
  *   which only expose names;
  * - the show's `schedule` (dates picked on the admin calendar, see
  *   schedule.ts) is written as the playlist's `schedule_items` (replacing
  *   them, from yesterday on), and as `airings` (ISO instants) on the show for
- *   the site's "next airing".
+ *   the site's "next airing";
+ * - the playlist's content follows the airings' audio (media.ts).
  * Playlists are never deleted from here (they hold the media).
  */
 import type { Core } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
 import * as azuracast from './client';
+import { syncShowMedia } from './media';
 import {
   addDays,
   addMonths,
@@ -127,6 +129,7 @@ export function showSyncMiddleware(strapi: Core.Strapi) {
       } else {
         id = (await azuracast.createPlaylist(title, items)).id;
       }
+      await syncShowMedia(strapi, { documentId: params.documentId ?? '', title, azuracastPlaylistId: id, schedule: calendar });
       link = { azuracastPlaylist: title, azuracastPlaylistId: id, airings };
     } catch (err) {
       throw azuraError(err);

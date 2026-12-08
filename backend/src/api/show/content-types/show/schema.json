@@ -50,10 +50,10 @@
       "type": "json",
       "description": "Computed by the AzuraCast sync: upcoming airings ({start, end} ISO). Do not edit."
     },
-    "episodes": {
+    "replays": {
       "type": "relation",
       "relation": "oneToMany",
-      "target": "api::episode.episode",
+      "target": "api::replay.replay",
       "mappedBy": "show"
     }
   }

@@ -15,8 +15,14 @@
  * Every airing becomes one dated AzuraCast item (start_date = end_date).
  */
 
+/**
+ * Audio of a pre-recorded airing: a file uploaded to AzuraCast from the admin
+ * (src/azuracast/media.ts). Only its AzuraCast media ID is kept here.
+ */
+export type AiringMedia = { id: number; name: string; duration?: number };
+
 /** One airing, station-local. `end` < `start` means it ends the next day. */
-export type Airing = { date: string; start: string; end: string };
+export type Airing = { date: string; start: string; end: string; media?: AiringMedia };
 
 /** A pattern applied in the admin to add (or remove) dates over [startDate, endDate]. */
 export type Rule = {
@@ -99,6 +105,14 @@ export const hhmm = (time: string | null | undefined) => (time ?? '').slice(0, 5
 
 const byDate = (a: Airing, b: Airing) => (a.date + a.start).localeCompare(b.date + b.start);
 
+function toMedia(raw: unknown): AiringMedia | undefined {
+  const m = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const id = Number(m.id);
+  if (!Number.isInteger(id) || id <= 0) return undefined;
+  const duration = Number(m.duration);
+  return { id, name: String(m.name ?? ''), ...(duration > 0 ? { duration: Math.round(duration) } : {}) };
+}
+
 // ---- rules ------------------------------------------------------------------
 
 function matchesMonthly(rule: Rule, date: string): boolean {
@@ -158,7 +172,15 @@ export function toCalendar(raw: unknown): Calendar {
   }
   const obj = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
   const dates = (Array.isArray(obj.dates) ? obj.dates : [])
-    .map((d: Record<string, unknown>) => ({ date: String(d?.date ?? ''), start: hhmm(String(d?.start ?? '')), end: hhmm(String(d?.end ?? '')) }))
+    .map((d: Record<string, unknown>): Airing => {
+      const media = toMedia(d?.media);
+      return {
+        date: String(d?.date ?? ''),
+        start: hhmm(String(d?.start ?? '')),
+        end: hhmm(String(d?.end ?? '')),
+        ...(media ? { media } : {}),
+      };
+    })
     .sort(byDate);
   const rules = (Array.isArray(obj.rules) ? obj.rules : []).map(
     (r: Record<string, unknown>): Rule => ({
@@ -188,10 +210,18 @@ export function validateCalendar(calendar: Calendar): Array<string> {
   return errors;
 }
 
-/** `dates` with `added` merged in (an added airing replaces the one on the same day), sorted. */
+/**
+ * `dates` with `added` merged in, sorted. An added airing replaces the one on
+ * the same day (new times) but keeps its audio unless it brings its own.
+ */
 export function mergeDates(dates: Array<Airing>, added: Array<Airing>): Array<Airing> {
+  const existing = new Map(dates.map((a) => [a.date, a]));
+  const merged = added.map((a) => {
+    const media = a.media ?? existing.get(a.date)?.media;
+    return media ? { ...a, media } : a;
+  });
   const replaced = new Set(added.map((a) => a.date));
-  return [...dates.filter((a) => !replaced.has(a.date)), ...added].sort(byDate);
+  return [...dates.filter((a) => !replaced.has(a.date)), ...merged].sort(byDate);
 }
 
 /** Airings from `from` on (the past ones stay in the show as history). */
@@ -299,8 +329,18 @@ function wallToIso(date: string, time: string, timeZone: string): string {
   return new Date(utc).toISOString();
 }
 
-/** Real start/end instants (ISO, UTC) of an airing in the station's time zone, plus the airing itself. */
+/** Real start/end instants (ISO, UTC) of an airing in the station's time zone, plus the airing itself (without its audio). */
 export function toInstants(a: Airing, timeZone: string): { start: string; end: string; local: Airing } {
   const endDate = a.end <= a.start ? addDays(a.date, 1) : a.date;
-  return { start: wallToIso(a.date, a.start, timeZone), end: wallToIso(endDate, a.end, timeZone), local: a };
+  const local = { date: a.date, start: a.start, end: a.end };
+  return { start: wallToIso(a.date, a.start, timeZone), end: wallToIso(endDate, a.end, timeZone), local };
+}
+
+/**
+ * The airing on air at `now`, else the next one: the first whose end is after
+ * `now`. Its audio is the one the show's playlist must hold.
+ */
+export function currentOrNextAiring(calendar: Calendar, now: Date, timeZone: string): Airing | undefined {
+  const t = now.getTime();
+  return calendar.dates.find((a) => new Date(toInstants(a, timeZone).end).getTime() > t);
 }

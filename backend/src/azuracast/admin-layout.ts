@@ -35,7 +35,7 @@ const SHOW: Config = {
   layout: [
     [['title', 6], ['slug', 6]],
     [['description', 6], ['host', 6]],
-    [['cover', 6], ['episodes', 6]],
+    [['cover', 6], ['replays', 6]],
     [['schedule', 12]],
     [['azuracastPlaylistId', 6], ['azuracastPlaylist', 6]],
   ],

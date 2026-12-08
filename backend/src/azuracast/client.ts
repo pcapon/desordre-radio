@@ -32,24 +32,26 @@ export function isEnabled(): boolean {
   return Boolean(url && station && key);
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T | null> {
+async function request<T>(method: string, path: string, body?: unknown, timeoutMs = 5000): Promise<T | null> {
   const { url, station, key } = config();
+  const form = body instanceof FormData;
   const res = await fetch(`${url}/api/station/${station}${path}`, {
     method,
     headers: {
       'X-API-Key': key,
       Accept: 'application/json',
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(body && !form ? { 'Content-Type': 'application/json' } : {}),
     },
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(5000),
+    body: form ? body : body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (res.status === 404) return null;
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`${method} ${path} → HTTP ${res.status} ${text.slice(0, 200)}`);
+    throw new Error(`${method} ${path.split('?')[0]} → HTTP ${res.status} ${text.slice(0, 200)}`);
   }
-  return (await res.json()) as T;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : {}) as T;
 }
 
 export async function listPlaylists(): Promise<Array<AzuraPlaylist>> {
@@ -98,4 +100,94 @@ export async function getStationTimeZone(): Promise<string> {
 
 export async function getSchedule(): Promise<Array<AzuraScheduleItem>> {
   return (await request<Array<AzuraScheduleItem>>('GET', '/schedule')) ?? [];
+}
+
+// ---- media files (airing audio, see media.ts) ---------------------------------------
+
+export type AzuraMedia = {
+  id: number;
+  path: string;
+  length?: number;
+  uploaded_at?: number;
+  playlists?: Array<{ id: number }>;
+};
+
+type FileListItem = { path: string; type: string; media?: AzuraMedia | null };
+
+/**
+ * One chunk of a Flow.js upload (what AzuraCast's own media manager sends) to
+ * `directory/filename`. AzuraCast joins the chunks and processes the file when
+ * the last one arrives. Returns true once the file is complete.
+ */
+export async function uploadChunk(chunk: {
+  identifier: string;
+  number: number;
+  total: number;
+  totalSize: number;
+  directory: string;
+  filename: string;
+  data: Blob;
+}): Promise<boolean> {
+  const form = new FormData();
+  form.set('flowIdentifier', chunk.identifier);
+  form.set('flowChunkNumber', String(chunk.number));
+  form.set('flowTotalChunks', String(chunk.total));
+  form.set('flowTotalSize', String(chunk.totalSize));
+  form.set('flowCurrentChunkSize', String(chunk.data.size));
+  form.set('flowFilename', chunk.filename);
+  form.set('currentDirectory', chunk.directory);
+  form.set('file_data', chunk.data, chunk.filename);
+  const last = chunk.number === chunk.total;
+  // The last chunk waits for AzuraCast to join and analyse the whole file.
+  const res = await request<{ success?: boolean; message?: string }>('POST', '/files/upload', form, last ? 600_000 : 60_000);
+  if (!res) throw new Error('POST /files/upload → 404 (station not found?)');
+  if (res.success === false) throw new Error(res.message || 'AzuraCast could not process the file');
+  return last;
+}
+
+/** Media files directly in `directory`. */
+export async function listDirectory(directory: string): Promise<Array<AzuraMedia>> {
+  const items = await request<Array<FileListItem>>('GET', `/files/list?currentDirectory=${encodeURIComponent(directory)}&flushCache=true`);
+  return (items ?? []).flatMap((i) => (i.type === 'media' && i.media ? [i.media] : []));
+}
+
+/** Media files assigned to a playlist. */
+export async function playlistMedia(playlistId: number): Promise<Array<AzuraMedia>> {
+  const items = await request<Array<FileListItem>>('GET', `/files/list?searchPhrase=${encodeURIComponent(`playlist:${playlistId}`)}&flushCache=true`);
+  return (items ?? []).flatMap((i) => (i.type === 'media' && i.media ? [i.media] : []));
+}
+
+/** The media file, or null if it doesn't exist (deleted in AzuraCast). */
+export function getMedia(id: number): Promise<AzuraMedia | null> {
+  return request<AzuraMedia>('GET', `/file/${id}`);
+}
+
+/** Replace the playlists a file belongs to (and optionally its title/artist tags). */
+export async function setMediaPlaylists(
+  id: number,
+  playlistIds: Array<number>,
+  tags: { title?: string; artist?: string } = {},
+): Promise<void> {
+  await request('PUT', `/file/${id}`, { playlists: playlistIds, ...tags });
+}
+
+/**
+ * An unscheduled shuffle playlist: part of AzuraCast's general rotation,
+ * mixed with the other rotation playlists by their weights (set in AzuraCast).
+ */
+export async function createRotationPlaylist(name: string): Promise<AzuraPlaylist> {
+  const playlist = await request<AzuraPlaylist>('POST', '/playlists', {
+    name,
+    type: 'default',
+    source: 'songs',
+    order: 'shuffle',
+    weight: 3,
+    is_enabled: true,
+  });
+  if (!playlist) throw new Error('POST /playlists → 404 (station not found?)');
+  return playlist;
+}
+
+export async function deleteMedia(id: number): Promise<void> {
+  await request('DELETE', `/file/${id}`);
 }

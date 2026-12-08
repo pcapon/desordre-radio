@@ -7,7 +7,7 @@ bottom of every page** and keeps playing across navigation.
 
 ```
 frontend/   TanStack Start (React 19, SSR) — site + persistent player + replay/journal
-backend/    Strapi 5 CMS — shows, episodes, articles (SQLite + local uploads)
+backend/    Strapi 5 CMS — shows, replays, articles (SQLite + local uploads)
 Caddyfile   TLS + routing for site / CMS / AzuraCast
 ```
 
@@ -69,7 +69,7 @@ docker compose up -d --build
   create **Streamer/DJ** accounts for live shows.
 
 **4. Strapi**: create the admin at `https://CMS_DOMAIN/admin`, then add shows,
-episodes (a SoundCloud URL each) and articles. For demo content instead:
+replays (a SoundCloud URL each) and articles. For demo content instead:
 `docker compose exec strapi npm run seed`.
 
 **Shows ↔ AzuraCast** (needs `AZURACAST_API_KEY`): one show = one playlist,
@@ -81,17 +81,41 @@ and Strapi owns the link.
   saving.
 - Rename shows **in Strapi**: the playlist follows. A playlist renamed in
   AzuraCast is renamed back the next time Strapi starts.
-- **Schedule the show in Strapi** (*Air times*): every week (pick days),
-  monthly (pick days + 1st/2nd/3rd/4th/last week, optionally every N months
-  from a start date) or once on a date. The *Upcoming airings* panel on the
-  right lists what is planned. To change a single airing, add an *Exception*
-  with its date: cancel it or move it (new date and/or times).
-  Strapi writes the airings for the next 3 months into the playlist's
-  AzuraCast schedule (refreshed nightly); don't edit it in AzuraCast.
-- In AzuraCast you only add the show's tracks.
-- While a show's slot is on air, Strapi creates a **draft episode** for it
+- **Schedule the show in Strapi** (*Air dates*), as a list of dates:
+  - click a day on the calendar to add it (with the times of the bar above)
+    or remove it; click an airing's time to change that one airing;
+  - or fill the bar (every week on some days, or monthly on some days ×
+    1st/2nd/3rd/4th/last week, every N months, from → until) and click
+    *Add these dates* / *Remove these dates*. Applied patterns appear as tags
+    and only feed the site's "Rendez-vous" text; the dates are what airs.
+  Times are station-local; an end before the start ends the next day. There
+  is no open-ended repeat: add more dates before the last one passes. The
+  *Upcoming airings* panel on the right lists every planned date.
+- On save (draft included), Strapi replaces the playlist's AzuraCast schedule
+  with these dates; don't edit it in AzuraCast. A nightly job drops past
+  dates. Publish for the site's "Rendez-vous" text to follow.
+- **Audio of a pre-recorded airing**, also in Strapi: under the calendar,
+  *Upcoming airings* lists every coming date with its file (or *No audio*;
+  *Only without audio* filters the missing ones). *Upload a file* on a row,
+  then save the show. The file goes straight to AzuraCast
+  (folder `airings/`, in 10 MB chunks); Strapi keeps only its ID (♪ on the
+  calendar and in *Upcoming airings*). The show's playlist always holds just
+  the file of the airing on air or next, switched within 5 min after each
+  airing ends; an airing with no file plays nothing from the playlist (live
+  or rotation). Don't add tracks to a show's playlist in AzuraCast once it
+  uses this: they are removed. Shows that never had a file keep their
+  hand-managed playlist.
+- **Rediffusions**: once an airing has ended, its file joins the
+  *Rediffusions* playlist (created by Strapi: shuffle, unscheduled), so past
+  airings play at random whenever no show is scheduled. Tune its mix with
+  the music rotation by playlist **weight** in AzuraCast (or disable the
+  music playlist for rediffusions only). Tagged "<Show> - Diffusion du …"
+  for now-playing. To drop one, remove it from the playlist in AzuraCast
+  (more than 24 h after its airing, else it is re-added). Aired files are
+  kept; only replaced or abandoned uploads are deleted (nightly).
+- While a show's slot is on air, Strapi creates a **draft replay** for it
   (show and air date filled in, checked every 5 min). Add the SoundCloud URL
-  and publish.
+  and publish: it appears under `/replays`.
 - If AzuraCast can't be reached, Strapi refuses to save the show, so the two
   never silently drift apart.
 

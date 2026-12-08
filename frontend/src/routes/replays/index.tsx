@@ -1,15 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { strapiApi } from '@/data/loaders'
-import { EpisodeList } from '@/components/EpisodeList'
+import { ReplayList } from '@/components/ReplayList'
 import { Search } from '@/components/search'
 import { ReplayFilters } from '@/components/ReplayFilters'
 import { Pagination } from '@/components/pagination'
 import { formatAiredTime, formatDate, stationTimeToDate } from '@/lib/format'
-import type { TEpisode } from '@/types/strapi'
+import type { TReplay } from '@/types/strapi'
 import { m } from '#/paraglide/messages'
 
-// Only emit params that are actually present so a bare /replay URL is not
-// rewritten to /replay?page=1 (which would 307-redirect). Absent page = 1.
+// Only emit params that are actually present so a bare /replays URL is not
+// rewritten to /replays?page=1 (which would 307-redirect). Absent page = 1.
 type ReplaySearch = {
   query?: string
   page?: number
@@ -37,24 +37,24 @@ function validateSearch(input: Record<string, unknown>): ReplaySearch {
 }
 
 type LoaderResult = {
-  episodes: Array<TEpisode>
+  replays: Array<TReplay>
   pageCount: number
   query?: string
   date?: string
   time?: string
 }
 
-export const Route = createFileRoute('/replay/')({
+export const Route = createFileRoute('/replays/')({
   component: ReplayPage,
   validateSearch,
   loaderDeps: ({ search }) => ({ search }),
   loader: async ({ deps }): Promise<LoaderResult> => {
     const { query, page, date, time } = deps.search
-    const res = await strapiApi.episodes.getEpisodesData({
+    const res = await strapiApi.replays.getReplaysData({
       data: { query, page, date, time },
     })
     return {
-      episodes: res.data ?? [],
+      replays: res.data ?? [],
       pageCount: res.meta?.pagination?.pageCount ?? 1,
       query,
       date,
@@ -64,7 +64,7 @@ export const Route = createFileRoute('/replay/')({
 })
 
 function ReplayPage() {
-  const { episodes, pageCount, query, date, time } = Route.useLoaderData()
+  const { replays, pageCount, query, date, time } = Route.useLoaderData()
 
   return (
     <main className="page-wrap pb-16 pt-10 sm:pt-16">
@@ -80,7 +80,7 @@ function ReplayPage() {
         <ReplayFilters date={date} time={time} />
       </div>
 
-      {episodes.length === 0 ? (
+      {replays.length === 0 ? (
         <div className="border-t border-dashed border-[var(--line)] py-10">
           <h2 className="display-title mb-3 text-3xl">{m.no_results()}</h2>
           <p className="demo-muted">
@@ -90,7 +90,7 @@ function ReplayPage() {
       ) : (
         <>
           <div className="border-t border-dashed border-[var(--line)]">
-            <EpisodeList episodes={episodes} />
+            <ReplayList replays={replays} />
           </div>
           {pageCount > 1 && (
             <div className="mt-10">

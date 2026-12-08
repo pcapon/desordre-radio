@@ -1,6 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import { reconcileShows, showSyncMiddleware } from './azuracast/shows';
 import { applyAdminLayout, registerScheduleFields } from './azuracast/admin-layout';
+import { airingAudioUpload } from './azuracast/media';
 
 /**
  * Content types the frontend may read without authentication.
@@ -13,7 +14,7 @@ const PUBLIC_READ: Array<{ uid: string; actions: Array<string> }> = [
   { uid: 'api::author.author', actions: ['find', 'findOne'] },
   { uid: 'api::category.category', actions: ['find', 'findOne'] },
   { uid: 'api::show.show', actions: ['find', 'findOne'] },
-  { uid: 'api::episode.episode', actions: ['find', 'findOne'] },
+  { uid: 'api::replay.replay', actions: ['find', 'findOne'] },
 ];
 
 async function grantPublicReadPermissions(strapi: Core.Strapi) {
@@ -67,6 +68,20 @@ export default {
     } catch (error) {
       strapi.log.warn(`desordre-radio: could not apply the admin layout: ${error}`);
     }
+
+    // Airing audio upload from the show calendar, relayed to AzuraCast (admins only).
+    strapi.server.routes({
+      type: 'admin',
+      prefix: '/azuracast',
+      routes: [
+        {
+          method: 'POST',
+          path: '/airing-audio',
+          handler: airingAudioUpload(strapi),
+          config: { policies: ['admin::isAuthenticatedAdmin'] },
+        },
+      ],
+    } as unknown as Parameters<typeof strapi.server.routes>[0]);
 
     // Link existing shows to their playlists and repair drift; never blocks boot.
     reconcileShows(strapi).catch((error) =>

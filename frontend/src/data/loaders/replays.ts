@@ -2,17 +2,17 @@ import { createServerFn } from '@tanstack/react-start'
 import { sdk } from '@/data/strapi-sdk'
 import { nextDay, stationTimeToDate } from '@/lib/format'
 import type {
-  TEpisode,
+  TReplay,
   TStrapiResponseCollection,
   TStrapiResponseSingle,
 } from '@/types/strapi'
 
 const PAGE_SIZE = 9
 
-const episodes = sdk.collection('episodes')
+const replays = sdk.collection('replays')
 
-const EPISODE_POPULATE = ['cover', 'show', 'show.cover']
-const EPISODE_DETAIL_POPULATE = [
+const REPLAY_POPULATE = ['cover', 'show', 'show.cover']
+const REPLAY_DETAIL_POPULATE = [
   'cover',
   'show',
   'show.cover',
@@ -20,12 +20,12 @@ const EPISODE_DETAIL_POPULATE = [
   'blocks.files',
 ]
 
-/** Assumed length of an episode with no duration, for "on air at" searches. */
+/** Assumed length of a replay with no duration, for "on air at" searches. */
 const DEFAULT_DURATION_S = 2 * 3600
-/** An episode starting this soon after the searched time still matches. */
+/** A replay starting this soon after the searched time still matches. */
 const EARLY_START_MS = 15 * 60 * 1000
 
-type EpisodesQuery = {
+type ReplaysQuery = {
   page?: number
   query?: string
   show?: string
@@ -35,7 +35,7 @@ type EpisodesQuery = {
   time?: string
 }
 
-const getEpisodes = async ({ page, query, show, date, time }: EpisodesQuery) => {
+const getReplays = async ({ page, query, show, date, time }: ReplaysQuery) => {
   const filterConditions: Array<Record<string, unknown>> = []
 
   if (query) {
@@ -69,34 +69,34 @@ const getEpisodes = async ({ page, query, show, date, time }: EpisodesQuery) => 
 
   if (date && time) return onAirAt(filters, stationTimeToDate(date, time))
 
-  return episodes.find({
+  return replays.find({
     sort: ['airedAt:desc', 'createdAt:desc'],
     pagination: { page: page || 1, pageSize: PAGE_SIZE },
-    populate: EPISODE_POPULATE,
+    populate: REPLAY_POPULATE,
     filters,
-  }) as Promise<TStrapiResponseCollection<TEpisode>>
+  }) as Promise<TStrapiResponseCollection<TReplay>>
 }
 
 /**
- * Episodes of one day that were on air at `at`. Strapi can't filter on
- * airedAt + duration, so the day's episodes (a handful) are fetched and
+ * Replays of one day that were on air at `at`. Strapi can't filter on
+ * airedAt + duration, so the day's replays (a handful) are fetched and
  * narrowed here, unpaginated.
  */
 const onAirAt = async (
   filters: Record<string, unknown> | undefined,
   at: Date,
-): Promise<TStrapiResponseCollection<TEpisode>> => {
-  const res = (await episodes.find({
+): Promise<TStrapiResponseCollection<TReplay>> => {
+  const res = (await replays.find({
     sort: ['airedAt:asc'],
     pagination: { page: 1, pageSize: 100 },
-    populate: EPISODE_POPULATE,
+    populate: REPLAY_POPULATE,
     filters,
-  })) as TStrapiResponseCollection<TEpisode>
+  })) as TStrapiResponseCollection<TReplay>
   const t = at.getTime()
-  const data = (res.data ?? []).filter((episode) => {
-    if (!episode.airedAt) return false
-    const start = new Date(episode.airedAt).getTime()
-    const end = start + (episode.duration || DEFAULT_DURATION_S) * 1000
+  const data = (res.data ?? []).filter((replay) => {
+    if (!replay.airedAt) return false
+    const start = new Date(replay.airedAt).getTime()
+    const end = start + (replay.duration || DEFAULT_DURATION_S) * 1000
     return start - EARLY_START_MS <= t && t < end
   })
   return {
@@ -108,35 +108,35 @@ const onAirAt = async (
   }
 }
 
-const getEpisodeBySlug = async (slug: string) => {
-  return episodes.find({
+const getReplayBySlug = async (slug: string) => {
+  return replays.find({
     filters: { slug: { $eq: slug } },
-    populate: EPISODE_DETAIL_POPULATE,
-  }) as Promise<TStrapiResponseCollection<TEpisode>>
+    populate: REPLAY_DETAIL_POPULATE,
+  }) as Promise<TStrapiResponseCollection<TReplay>>
 }
 
-export const getEpisodesData = createServerFn({ method: 'GET' })
-  .validator((input?: EpisodesQuery) => input)
-  .handler(async ({ data }): Promise<TStrapiResponseCollection<TEpisode>> => {
-    return getEpisodes(data ?? {})
+export const getReplaysData = createServerFn({ method: 'GET' })
+  .validator((input?: ReplaysQuery) => input)
+  .handler(async ({ data }): Promise<TStrapiResponseCollection<TReplay>> => {
+    return getReplays(data ?? {})
   })
 
-export const getEpisodeBySlugData = createServerFn({ method: 'GET' })
+export const getReplayBySlugData = createServerFn({ method: 'GET' })
   .validator((slug: string) => slug)
   .handler(
-    async ({ data: slug }): Promise<TStrapiResponseCollection<TEpisode>> => {
-      return getEpisodeBySlug(slug)
+    async ({ data: slug }): Promise<TStrapiResponseCollection<TReplay>> => {
+      return getReplayBySlug(slug)
     },
   )
 
-export const getLatestEpisodesData = createServerFn({ method: 'GET' })
+export const getLatestReplaysData = createServerFn({ method: 'GET' })
   .validator((limit?: number) => limit)
-  .handler(async ({ data: limit }): Promise<TStrapiResponseCollection<TEpisode>> => {
-    return episodes.find({
+  .handler(async ({ data: limit }): Promise<TStrapiResponseCollection<TReplay>> => {
+    return replays.find({
       sort: ['airedAt:desc', 'createdAt:desc'],
       pagination: { page: 1, pageSize: limit ?? 4 },
-      populate: EPISODE_POPULATE,
-    }) as Promise<TStrapiResponseCollection<TEpisode>>
+      populate: REPLAY_POPULATE,
+    }) as Promise<TStrapiResponseCollection<TReplay>>
   })
 
 export type { TStrapiResponseSingle }

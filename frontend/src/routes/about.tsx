@@ -23,7 +23,7 @@ function About() {
           </p>
         </div>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link to="/replay" className="demo-button">
+          <Link to="/replays" className="demo-button">
             {m.about_browse()}
           </Link>
         </div>

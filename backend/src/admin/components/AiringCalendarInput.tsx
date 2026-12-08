@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import styled from 'styled-components';
 import {
   Box,
@@ -14,6 +14,7 @@ import {
   Typography,
 } from '@strapi/design-system';
 import { ChevronLeft, ChevronRight, Cross } from '@strapi/icons';
+import { getFetchClient } from '@strapi/strapi/admin';
 import {
   addMonths,
   daysInMonth,
@@ -26,6 +27,7 @@ import {
   toCalendar,
   validateRule,
   type Airing,
+  type AiringMedia,
   type Calendar,
   type Rule,
 } from '../../azuracast/schedule';
@@ -69,6 +71,8 @@ const longDay = (date: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   });
+const shortDay = (date: string) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const monthTitle = (month: string) =>
   new Date(`${month}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -93,8 +97,10 @@ const samePattern = (a: Rule, b: Rule) =>
  *
  * The top bar fills the calendar from a pattern ("1st & 3rd Tuesday, 18:00–20:00,
  * from … until …"); clicking a day adds or removes it, clicking its time edits
- * that one airing. Only the dates go to AzuraCast; applied patterns are kept to
- * show the show's regular slot on the site.
+ * that one airing. Below, the list of every upcoming airing shows and takes its
+ * audio (uploaded straight to AzuraCast, see src/azuracast/media.ts). Only the
+ * dates go to AzuraCast; applied patterns are kept to show the show's regular
+ * slot on the site.
  */
 export default function AiringCalendarInput({ name, label, hint, error, required, disabled, value, onChange }: Props) {
   const today = fromDate(new Date());
@@ -115,8 +121,16 @@ export default function AiringCalendarInput({ name, label, hint, error, required
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [month, setMonth] = useState(firstOfMonth(today));
   const [active, setActive] = useState<string | null>(null);
+  const [onlyMissing, setOnlyMissing] = useState(false);
 
-  const emit = (next: Calendar) => onChange(name, next);
+  // Uploads finish asynchronously (several at once): they patch the latest
+  // value, not the one of the render that started them.
+  const latest = useRef(calendar);
+  latest.current = calendar;
+  const emit = (next: Calendar) => {
+    latest.current = next;
+    onChange(name, next);
+  };
   const patch = (p: Partial<Rule>) => setRule((r) => ({ ...r, ...p }));
 
   const checkedRule = () => {
@@ -157,6 +171,12 @@ export default function AiringCalendarInput({ name, label, hint, error, required
   };
 
   const toggleDay = (date: string) => {
+    if (byDate.get(date)?.media) {
+      // Never drop an uploaded file on a stray click: remove it from the editor.
+      setActive(date);
+      setMessage({ text: 'This day has audio: use “Remove this day” below to remove it.', error: true });
+      return;
+    }
     if (byDate.has(date)) {
       emit({ ...calendar, dates: calendar.dates.filter((a) => a.date !== date) });
       if (active === date) setActive(null);
@@ -172,7 +192,28 @@ export default function AiringCalendarInput({ name, label, hint, error, required
   const setTimes = (date: string, times: Partial<Airing>) =>
     emit({ ...calendar, dates: calendar.dates.map((a) => (a.date === date ? { ...a, ...times } : a)) });
 
+  const setMedia = (date: string, media: AiringMedia | undefined) =>
+    emit({
+      ...latest.current,
+      dates: latest.current.dates.map((a) => {
+        if (a.date !== date) return a;
+        const { media: _old, ...rest } = a;
+        return media ? { ...rest, media } : rest;
+      }),
+    });
+
+  const removeDay = (date: string) => {
+    emit({ ...calendar, dates: calendar.dates.filter((a) => a.date !== date) });
+    setActive(null);
+  };
+
   const activeAiring = active ? byDate.get(active) : undefined;
+  const withAudio = upcoming.filter((a) => a.media).length;
+  const listed = onlyMissing ? upcoming.filter((a) => !a.media) : upcoming;
+  const editDay = (date: string) => {
+    setActive(date);
+    setMonth(firstOfMonth(date));
+  };
 
   return (
     <Field.Root name={name} hint={hint} error={error} required={required}>
@@ -355,7 +396,7 @@ export default function AiringCalendarInput({ name, label, hint, error, required
                   />
                 </Field.Root>
               </Box>
-              <Button type="button" variant="danger-light" disabled={disabled} onClick={() => toggleDay(activeAiring.date)}>
+              <Button type="button" variant="danger-light" disabled={disabled} onClick={() => removeDay(activeAiring.date)}>
                 Remove this day
               </Button>
               <Button type="button" variant="tertiary" onClick={() => setActive(null)}>
@@ -363,6 +404,64 @@ export default function AiringCalendarInput({ name, label, hint, error, required
               </Button>
             </Flex>
           </Panel>
+        )}
+
+        {upcoming.length > 0 && (
+          <Box paddingTop={6}>
+            <Flex gap={3} alignItems="center" wrap="wrap" paddingBottom={2}>
+              <Typography fontWeight="bold">Upcoming airings</Typography>
+              <Typography variant="pi" textColor="neutral600">
+                {upcoming.length} · {withAudio} with audio · {upcoming.length - withAudio} without
+              </Typography>
+              <Box marginLeft="auto">
+                <Button
+                  type="button"
+                  size="S"
+                  variant={onlyMissing ? 'default' : 'tertiary'}
+                  aria-pressed={onlyMissing}
+                  onClick={() => setOnlyMissing((v) => !v)}
+                >
+                  Only without audio
+                </Button>
+              </Box>
+            </Flex>
+            <Typography variant="pi" textColor="neutral500">
+              Files go straight to AzuraCast; save the show to keep them. Each one plays at its airing, then joins the “Rediffusions” rotation.
+            </Typography>
+            <AiringList>
+              {listed.length === 0 && (
+                <Typography variant="pi" textColor="neutral600">
+                  Every upcoming airing has its audio.
+                </Typography>
+              )}
+              {listed.map((a, i) => (
+                <div key={a.date}>
+                  {(i === 0 || listed[i - 1].date.slice(0, 7) !== a.date.slice(0, 7)) && (
+                    <MonthLabel>
+                      <Typography variant="sigma" textColor="neutral600">
+                        {monthTitle(`${a.date.slice(0, 7)}-01`)}
+                      </Typography>
+                    </MonthLabel>
+                  )}
+                  <AiringRow $active={active === a.date}>
+                    <DateButton type="button" title="Change times or remove" onClick={() => editDay(a.date)}>
+                      <Typography fontWeight="semiBold" textColor="neutral800">
+                        {shortDay(a.date)}
+                      </Typography>
+                      <Typography variant="pi" textColor="neutral600">
+                        {a.start}–{a.end}
+                      </Typography>
+                    </DateButton>
+                    <AudioField
+                      airing={a}
+                      disabled={disabled}
+                      onChange={(media) => setMedia(a.date, media)}
+                    />
+                  </AiringRow>
+                </div>
+              ))}
+            </AiringList>
+          </Box>
         )}
 
         <Flex gap={2} wrap="wrap" alignItems="center" paddingTop={4}>
@@ -402,6 +501,141 @@ export default function AiringCalendarInput({ name, label, hint, error, required
 }
 
 // ---- pieces -------------------------------------------------------------------
+
+/** Chunk size of airing audio uploads (AzuraCast takes up to 50 MB per request). */
+const CHUNK_BYTES = 10 * 1024 * 1024;
+const AUDIO_TYPES = '.mp3,.ogg,.oga,.opus,.flac,.m4a,.aac,.wav';
+
+/** 3725 → "1 h 02", 150 → "2 min". */
+const duration = (s?: number) => {
+  if (!s) return '';
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h ? `${h} h ${pad(m)}` : `${Math.max(1, m)} min`;
+};
+
+const errorMessage = (err: unknown) => {
+  const e = err as { response?: { data?: { error?: { message?: string } } }; message?: string };
+  return e?.response?.data?.error?.message || e?.message || String(err);
+};
+
+/**
+ * Audio of one airing: uploaded in chunks through Strapi to AzuraCast, which
+ * keeps the file; the airing only stores its media ID. Saved with the show.
+ */
+function AudioField({
+  airing,
+  disabled,
+  onChange,
+}: {
+  airing: Airing;
+  disabled?: boolean;
+  onChange: (media: AiringMedia | undefined) => void;
+}) {
+  // Not useFetchClient: it aborts requests when the row unmounts (filter
+  // toggled, list re-rendered); an upload must outlive its row.
+  const { post } = getFetchClient();
+  const input = useRef<HTMLInputElement>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const sendChunk = async (form: FormData) => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const res = await post<{ done: boolean; media?: AiringMedia }>('/azuracast/airing-audio', form);
+        return res.data;
+      } catch (err) {
+        const status = (err as { status?: number }).status;
+        if (attempt >= 3 || status === 400 || status === 401 || status === 403 || status === 503) throw err;
+        await new Promise((r) => setTimeout(r, 1000 * attempt));
+      }
+    }
+  };
+
+  const upload = async (file: File) => {
+    setError(null);
+    setProgress(0);
+    try {
+      const identifier = crypto.randomUUID();
+      const chunks = Math.max(1, Math.ceil(file.size / CHUNK_BYTES));
+      for (let i = 1; i <= chunks; i++) {
+        const form = new FormData();
+        form.set('identifier', identifier);
+        form.set('index', String(i));
+        form.set('chunks', String(chunks));
+        form.set('size', String(file.size));
+        form.set('name', file.name);
+        form.set('date', airing.date);
+        form.set('chunk', file.slice((i - 1) * CHUNK_BYTES, i * CHUNK_BYTES), file.name);
+        const data = await sendChunk(form);
+        setProgress(i / chunks);
+        if (data.done && data.media) {
+          onChange(data.media);
+          setProgress(null);
+          return;
+        }
+      }
+      throw new Error('the upload did not complete');
+    } catch (err) {
+      setError(`Upload failed: ${errorMessage(err)}`);
+      setProgress(null);
+    }
+  };
+
+  const uploading = progress !== null;
+  return (
+    <Flex gap={3} alignItems="center" wrap="wrap" flex="1">
+      {airing.media ? (
+        <Typography variant="pi">
+          ♪ {airing.media.name || `AzuraCast file #${airing.media.id}`}
+          {airing.media.duration ? ` · ${duration(airing.media.duration)}` : ''}
+        </Typography>
+      ) : (
+        !uploading && (
+          <Typography variant="pi" textColor="neutral500">
+            No audio
+          </Typography>
+        )
+      )}
+      {uploading && (
+        <Typography variant="pi" textColor="primary600">
+          Uploading to AzuraCast… {Math.round((progress ?? 0) * 100)}%
+        </Typography>
+      )}
+      <input
+        ref={input}
+        type="file"
+        accept={AUDIO_TYPES}
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void upload(file);
+        }}
+      />
+      <Box marginLeft="auto" />
+      <Button
+        type="button"
+        size="S"
+        variant={airing.media ? 'tertiary' : 'secondary'}
+        disabled={disabled || uploading}
+        onClick={() => input.current?.click()}
+      >
+        {airing.media ? 'Replace file' : 'Upload a file'}
+      </Button>
+      {airing.media && (
+        <Button type="button" size="S" variant="tertiary" disabled={disabled || uploading} onClick={() => onChange(undefined)}>
+          Remove file
+        </Button>
+      )}
+      {error && (
+        <Typography variant="pi" textColor="danger600">
+          {error}
+        </Typography>
+      )}
+    </Flex>
+  );
+}
 
 function Chips({
   label,
@@ -496,10 +730,11 @@ function MonthGrid({
                 <TimeButton
                   type="button"
                   disabled={disabled || past}
-                  title={`${airing.start}–${airing.end} · click to change`}
+                  title={`${airing.start}–${airing.end}${airing.media ? ` · audio: ${airing.media.name}` : ''} · click to change`}
                   onClick={() => onEdit(date)}
                 >
                   {airing.start}
+                  {airing.media ? ' ♪' : ''}
                 </TimeButton>
               )}
             </Cell>
@@ -515,6 +750,45 @@ const Panel = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.neutral200};
   border-radius: ${({ theme }) => theme.borderRadius};
   background: ${({ theme }) => theme.colors.neutral100};
+`;
+
+const AiringList = styled.div`
+  margin-top: ${({ theme }) => theme.spaces[3]};
+  border: 1px solid ${({ theme }) => theme.colors.neutral200};
+  border-radius: ${({ theme }) => theme.borderRadius};
+  background: ${({ theme }) => theme.colors.neutral0};
+  padding: ${({ theme }) => theme.spaces[2]} ${({ theme }) => theme.spaces[4]};
+`;
+
+const MonthLabel = styled.div`
+  padding: ${({ theme }) => theme.spaces[3]} 0 ${({ theme }) => theme.spaces[1]};
+`;
+
+const AiringRow = styled.div<{ $active: boolean }>`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spaces[4]};
+  min-height: 44px;
+  padding: ${({ theme }) => theme.spaces[1]} ${({ theme }) => theme.spaces[2]};
+  border-top: 1px solid ${({ theme }) => theme.colors.neutral150};
+  border-radius: ${({ theme }) => theme.borderRadius};
+  background: ${({ theme, $active }) => ($active ? theme.colors.primary100 : 'transparent')};
+`;
+
+const DateButton = styled.button`
+  width: 150px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 0;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.neutral800};
+  cursor: pointer;
+  text-align: left;
+  &:hover span:first-child {
+    text-decoration: underline;
+  }
 `;
 
 const Grid = styled.div`

@@ -7,10 +7,10 @@ import type {
 
 const shows = sdk.collection('shows')
 
-/** Latest air date among a show's episodes (falls back to publish date). */
-function lastAiredAt(episodes: TShow['episodes']): string | undefined {
+/** Latest air date among a show's replays (falls back to publish date). */
+function lastAiredAt(replays: TShow['replays']): string | undefined {
   let latest: string | undefined
-  for (const ep of episodes ?? []) {
+  for (const ep of replays ?? []) {
     const d = ep.airedAt || ep.publishedAt
     if (d && (!latest || d > latest)) latest = d
   }
@@ -19,7 +19,7 @@ function lastAiredAt(episodes: TShow['episodes']): string | undefined {
 
 /**
  * All shows, most recently aired first (shows without replays last, by
- * title). Strapi can't sort on an aggregate of a relation, so episodes come
+ * title). Strapi can't sort on an aggregate of a relation, so replays come
  * back with only their dates and the order is computed here.
  */
 export const getShowsData = createServerFn({ method: 'GET' }).handler(
@@ -29,15 +29,15 @@ export const getShowsData = createServerFn({ method: 'GET' }).handler(
       pagination: { page: 1, pageSize: 100 },
       populate: {
         cover: true,
-        episodes: { fields: ['airedAt', 'publishedAt'] },
+        replays: { fields: ['airedAt', 'publishedAt'] },
       },
     })) as TStrapiResponseCollection<TShow>
 
     const sorted = (res.data ?? [])
-      .map(({ episodes, ...show }) => ({
+      .map(({ replays, ...show }) => ({
         ...show,
-        episodeCount: episodes?.length ?? 0,
-        lastAiredAt: lastAiredAt(episodes),
+        replayCount: replays?.length ?? 0,
+        lastAiredAt: lastAiredAt(replays),
       }))
       .sort((a, b) => {
         if (a.lastAiredAt === b.lastAiredAt) return 0

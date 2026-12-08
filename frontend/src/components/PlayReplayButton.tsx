@@ -1,28 +1,28 @@
 import { Loader2, Pause, Play } from 'lucide-react'
 import { usePlayer } from '@/lib/player/player-context'
-import { episodeToTrack } from '@/lib/episode'
-import type { TEpisode } from '@/types/strapi'
-import styles from './PlayEpisodeButton.module.css'
+import { replayToTrack } from '@/lib/replay'
+import type { TReplay } from '@/types/strapi'
+import styles from './PlayReplayButton.module.css'
 import { m } from '#/paraglide/messages'
 
-interface PlayEpisodeButtonProps {
-  episode: TEpisode
+interface PlayReplayButtonProps {
+  replay: TReplay
   /** "icon" = round icon button (cards); "full" = labelled pill (detail page). */
   variant?: 'icon' | 'full'
   className?: string
 }
 
 /**
- * Plays (or pauses) a given episode through the global player. Reflects the
- * live player state so a card shows "playing" while its episode is on air.
+ * Plays (or pauses) a given replay through the global player. Reflects the
+ * live player state so a card shows "playing" while its replay is on air.
  */
-export function PlayEpisodeButton({
-  episode,
+export function PlayReplayButton({
+  replay,
   variant = 'icon',
   className = '',
-}: PlayEpisodeButtonProps) {
+}: PlayReplayButtonProps) {
   const player = usePlayer()
-  const track = episodeToTrack(episode)
+  const track = replayToTrack(replay)
 
   if (!track) return null
 
@@ -40,8 +40,8 @@ export function PlayEpisodeButton({
 
   const Icon = isLoading ? Loader2 : isPlaying ? Pause : Play
   const label = isPlaying
-    ? m.episode_pause()
-    : m.episode_listen_to({ title: episode.title })
+    ? m.replay_pause()
+    : m.replay_listen_to({ title: replay.title })
 
   if (variant === 'full') {
     return (
@@ -52,7 +52,7 @@ export function PlayEpisodeButton({
         aria-label={label}
       >
         <Icon className={`h-5 w-5 ${isLoading ? 'animate-spin' : ''}`} />
-        {isPlaying ? m.episode_playing() : m.episode_listen()}
+        {isPlaying ? m.replay_playing() : m.replay_listen()}
       </button>
     )
   }

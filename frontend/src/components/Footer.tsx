@@ -12,7 +12,7 @@ export default function Footer() {
           <span className="eyebrow mb-2">{m.footer_listen()}</span>
           <Link to="/">{m.footer_live()}</Link>
           <Link to="/emissions">{m.footer_shows()}</Link>
-          <Link to="/replay">{m.footer_replay()}</Link>
+          <Link to="/replays">{m.footer_replay()}</Link>
           <Link to="/blog">{m.footer_blog()}</Link>
           <Link to="/about">{m.nav_about()}</Link>
         </nav>

@@ -2,10 +2,10 @@
   "kind": "collectionType",
   "collectionName": "episodes",
   "info": {
-    "singularName": "episode",
-    "pluralName": "episodes",
-    "displayName": "Episode",
-    "description": "An on-demand replay recording of a show."
+    "singularName": "replay",
+    "pluralName": "replays",
+    "displayName": "Replay",
+    "description": "An on-demand recording of a past airing of a show (SoundCloud track)."
   },
   "options": {
     "draftAndPublish": true
@@ -46,7 +46,7 @@
       "type": "relation",
       "relation": "manyToOne",
       "target": "api::show.show",
-      "inversedBy": "episodes"
+      "inversedBy": "replays"
     },
     "blocks": {
       "type": "dynamiczone",

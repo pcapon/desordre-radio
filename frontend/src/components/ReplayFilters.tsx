@@ -3,7 +3,7 @@ import styles from './ReplayFilters.module.css'
 import { m } from '#/paraglide/messages'
 
 /**
- * Air date + time filters for /replay. The time narrows to what was on air
+ * Air date + time filters for /replays. The time narrows to what was on air
  * at that moment, so it only applies once a day is picked.
  */
 export function ReplayFilters({ date, time }: { date?: string; time?: string }) {

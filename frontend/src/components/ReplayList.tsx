@@ -1,27 +1,27 @@
 import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { SlicedImage } from '@/components/SlicedImage'
-import { PlayEpisodeButton } from '@/components/PlayEpisodeButton'
+import { PlayReplayButton } from '@/components/PlayReplayButton'
 import { usePlayer } from '@/lib/player/player-context'
 import { formatAiredTime, formatDate, formatDuration } from '@/lib/format'
-import type { TEpisode } from '@/types/strapi'
-import styles from './EpisodeList.module.css'
+import type { TReplay } from '@/types/strapi'
+import styles from './ReplayList.module.css'
 
 /**
- * Episodes as a tracklist: air date + time, show + title, duration, play. On fine
- * pointers the hovered episode's cover floats next to the cursor.
+ * Replays as a tracklist: air date + time, show + title, duration, play. On fine
+ * pointers the hovered replay's cover floats next to the cursor.
  */
-export function EpisodeList({
-  episodes,
+export function ReplayList({
+  replays,
   hideShow = false,
 }: {
-  episodes: Array<TEpisode>
+  replays: Array<TReplay>
   /** Leave out the show name (e.g. on that show's own page). */
   hideShow?: boolean
 }) {
   const player = usePlayer()
   const previewRef = useRef<HTMLDivElement>(null)
-  const [hovered, setHovered] = useState<TEpisode | null>(null)
+  const [hovered, setHovered] = useState<TReplay | null>(null)
 
   const onMove = (e: React.MouseEvent) => {
     const el = previewRef.current
@@ -33,24 +33,24 @@ export function EpisodeList({
   return (
     <div onMouseMove={onMove} onMouseLeave={() => setHovered(null)}>
       <ul className={styles.list}>
-        {episodes.map((episode) => {
-          const date = formatDate(episode.airedAt || episode.publishedAt)
-          const time = formatAiredTime(episode.airedAt)
-          const duration = formatDuration(episode.duration)
+        {replays.map((replay) => {
+          const date = formatDate(replay.airedAt || replay.publishedAt)
+          const time = formatAiredTime(replay.airedAt)
+          const duration = formatDuration(replay.duration)
           const playing =
-            player.track?.id === `episode:${episode.documentId}` &&
+            player.track?.id === `replay:${replay.documentId}` &&
             player.isPlaying
 
           return (
             <li
-              key={episode.documentId}
+              key={replay.documentId}
               className={styles.row}
               data-playing={playing}
-              onMouseEnter={() => setHovered(episode)}
+              onMouseEnter={() => setHovered(replay)}
             >
               <Link
-                to="/replay/$slug"
-                params={{ slug: episode.slug }}
+                to="/replays/$slug"
+                params={{ slug: replay.slug }}
                 className={styles.link}
               >
                 <span className={styles.date}>
@@ -58,14 +58,14 @@ export function EpisodeList({
                   {time && <span className={styles.time}>{time}</span>}
                 </span>
                 <span className="min-w-0">
-                  {!hideShow && episode.show?.title && (
-                    <span className={styles.show}>{episode.show.title}</span>
+                  {!hideShow && replay.show?.title && (
+                    <span className={styles.show}>{replay.show.title}</span>
                   )}
-                  <span className={styles.title}>{episode.title}</span>
+                  <span className={styles.title}>{replay.title}</span>
                 </span>
                 <span className={styles.duration}>{duration}</span>
               </Link>
-              <PlayEpisodeButton episode={episode} />
+              <PlayReplayButton replay={replay} />
             </li>
           )
         })}
@@ -78,7 +78,7 @@ export function EpisodeList({
         aria-hidden="true"
       >
         {hovered?.cover?.url && (
-          // Keyed so each newly hovered episode replays the settle animation.
+          // Keyed so each newly hovered replay replays the settle animation.
           <SlicedImage
             key={hovered.documentId}
             src={hovered.cover.url}

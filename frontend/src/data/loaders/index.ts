@@ -4,10 +4,10 @@ import {
   getArticleBySlugData,
 } from './articles'
 import {
-  getEpisodesData,
-  getEpisodeBySlugData,
-  getLatestEpisodesData,
-} from './episodes'
+  getReplaysData,
+  getReplayBySlugData,
+  getLatestReplaysData,
+} from './replays'
 import { getShowsData, getShowBySlugData } from './shows'
 import { getScheduleData } from './schedule'
 
@@ -18,9 +18,9 @@ import { getScheduleData } from './schedule'
  * ```ts
  * import { strapiApi } from "@/data/loaders";
  *
- * export const Route = createFileRoute("/replay")({
+ * export const Route = createFileRoute("/replays")({
  *   loader: async () => {
- *     const { data } = await strapiApi.episodes.getEpisodesData({ data: {} });
+ *     const { data } = await strapiApi.replays.getReplaysData({ data: {} });
  *     return data;
  *   },
  * });
@@ -32,10 +32,10 @@ export const strapiApi = {
     getArticleByIdData,
     getArticleBySlugData,
   },
-  episodes: {
-    getEpisodesData,
-    getEpisodeBySlugData,
-    getLatestEpisodesData,
+  replays: {
+    getReplaysData,
+    getReplayBySlugData,
+    getLatestReplaysData,
   },
   shows: {
     getShowsData,

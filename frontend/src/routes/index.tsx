@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { strapiApi } from '@/data/loaders'
-import { EpisodeList } from '@/components/EpisodeList'
+import { ReplayList } from '@/components/ReplayList'
 import { ArticleCard } from '@/components/ArticleCard'
 import { LiveHero } from '@/components/LiveHero'
 import { ShowCard } from '@/components/ShowCard'
@@ -10,7 +10,7 @@ export const Route = createFileRoute('/')({
   component: Home,
   loader: async () => {
     const [eps, arts, shws] = await Promise.allSettled([
-      strapiApi.episodes.getLatestEpisodesData({ data: 8 }),
+      strapiApi.replays.getLatestReplaysData({ data: 8 }),
       strapiApi.articles.getArticlesData({ data: { page: 1 } }),
       strapiApi.shows.getShowsData(),
     ])
@@ -25,35 +25,35 @@ export const Route = createFileRoute('/')({
       console.error(`Strapi ${label} fetch failed:`, result.reason)
       return []
     }
-    const episodes = dataOr(eps, 'episodes')
+    const replays = dataOr(eps, 'replays')
     const articles = dataOr(arts, 'articles')
     // Only the three shows that aired most recently (already sorted).
     const shows = dataOr(shws, 'shows')
       .filter((s) => s.lastAiredAt)
       .slice(0, 3)
 
-    return { episodes, articles, shows }
+    return { replays, articles, shows }
   },
 })
 
 function Home() {
-  const { episodes, articles, shows } = Route.useLoaderData()
+  const { replays, articles, shows } = Route.useLoaderData()
 
   return (
     <main className="pb-12">
       <LiveHero />
 
-      {episodes.length > 0 && (
+      {replays.length > 0 && (
       <section className="page-wrap mt-24 sm:mt-32">
         <div className="section-head">
           <h2 className="section-title">
             Replay
           </h2>
-          <Link to="/replay" className="section-link">
+          <Link to="/replays" className="section-link">
             {m.home_all_replays()}
           </Link>
         </div>
-        <EpisodeList episodes={episodes} />
+        <ReplayList replays={replays} />
       </section>
       )}
 

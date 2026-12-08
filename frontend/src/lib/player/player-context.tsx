@@ -21,19 +21,19 @@ import { useLocale } from '@/lib/i18n'
 
 /**
  * A unit of audio the player can play: the live radio stream (an `<audio>`
- * element) or a replay episode (a SoundCloud track, played through the
+ * element) or a replay (a SoundCloud track, played through the
  * SoundCloud widget). The shape is decoupled from Strapi.
  */
 export type PlayerTrack = {
   /** Stable id used to detect "is this the currently loaded track". */
   id: string
-  kind: 'live' | 'episode'
+  kind: 'live' | 'replay'
   title: string
   subtitle?: string
-  /** Stream URL for live, SoundCloud track URL for episodes. */
+  /** Stream URL for live, SoundCloud track URL for replays. */
   src: string
   artworkUrl?: string | null
-  /** Optional internal link back to the episode/show page. */
+  /** Optional internal link back to the replay/show page. */
   href?: string
 }
 
@@ -60,10 +60,10 @@ type PlayerContextValue = {
   toggleMuted: () => void
   /** True when `track.id` matches and it is actively playing. */
   isCurrent: (id: string) => boolean
-  /** Id of the episode loaded in the SoundCloud widget, if any. */
+  /** Id of the replay loaded in the SoundCloud widget, if any. */
   widgetTrackId: string | null
   /**
-   * Show the SoundCloud widget over `el` (an episode page's embed slot).
+   * Show the SoundCloud widget over `el` (a replay page's embed slot).
    * Returns a detach function. See the widget section below.
    */
   attachEmbedSlot: (el: HTMLElement, track: PlayerTrack) => () => void
@@ -73,7 +73,7 @@ const PlayerContext = createContext<PlayerContextValue | null>(null)
 
 const VOLUME_STORAGE_KEY = 'desordre:volume'
 
-const usesWidget = (track: PlayerTrack | null) => track?.kind === 'episode'
+const usesWidget = (track: PlayerTrack | null) => track?.kind === 'replay'
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -117,7 +117,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   /*                                                                     */
   /* One iframe, created on first need and never unmounted or moved in   */
   /* the DOM (that would reload it and cut playback). It sits offscreen  */
-  /* while hidden; on an episode page it is positioned over the page's   */
+  /* while hidden; on a replay page it is positioned over the page's     */
   /* embed slot, so the visitor sees the real SoundCloud player and the  */
   /* dock drives the same instance.                                      */
   /* ------------------------------------------------------------------ */
@@ -126,7 +126,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const widgetRef = useRef<SCWidget | null>(null)
   const [iframeSrc, setIframeSrc] = useState<string | null>(null)
-  /** Episode loaded in the widget (playing or cued). */
+  /** Replay loaded in the widget (playing or cued). */
   const widgetTrackRef = useRef<PlayerTrack | null>(null)
   const [widgetTrackId, setWidgetTrackId] = useState<string | null>(null)
   /** Play once the widget is ready (first load only). */
@@ -137,7 +137,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     widgetRef.current?.setVolume(m ? 0 : Math.round(v * 100))
   }, [])
 
-  /** Load an episode into the widget, optionally starting it. */
+  /** Load a replay into the widget, optionally starting it. */
   const loadInWidget = useCallback(
     (next: PlayerTrack, autoPlay: boolean) => {
       widgetTrackRef.current = next
@@ -185,7 +185,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         })
         widget.bind('play', () => {
           // Started from the dock, or from a click inside the embed: either
-          // way the widget's episode becomes the dock's track.
+          // way the widget's replay becomes the dock's track.
           const cued = widgetTrackRef.current
           if (!cued) return
           if (trackRef.current?.id !== cued.id) {
@@ -231,7 +231,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [],
   )
 
-  // Cue the slot's episode, unless another episode is playing right now:
+  // Cue the slot's replay, unless another replay is playing right now:
   // then the page shows a fallback and we never cut what the visitor hears.
   useEffect(() => {
     if (!slot) return

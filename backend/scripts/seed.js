@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Seed Strapi with demo content: shows, SoundCloud replay episodes, authors,
+ * Seed Strapi with demo content: shows, SoundCloud replays, authors,
  * categories and articles (see seed-data.json). Covers are downloaded and
  * pushed through the upload plugin, so they live in public/uploads like any
  * editor-uploaded image.
@@ -24,7 +24,7 @@ const { createStrapi, compileStrapi } = require('@strapi/strapi');
 const data = require('./seed-data.json');
 
 const SHOW = 'api::show.show';
-const EPISODE = 'api::episode.episode';
+const REPLAY = 'api::replay.replay';
 const AUTHOR = 'api::author.author';
 const CATEGORY = 'api::category.category';
 const ARTICLE = 'api::article.article';
@@ -93,12 +93,12 @@ async function seed(strapi, schedule) {
     }));
   }
 
-  for (const { cover, show, body, ...episode } of data.episodes) {
-    await upsert(strapi, EPISODE, { slug: episode.slug }, async () => ({
-      ...episode,
+  for (const { cover, show, body, ...replay } of data.replays) {
+    await upsert(strapi, REPLAY, { slug: replay.slug }, async () => ({
+      ...replay,
       show: shows[show],
       blocks: richText(body),
-      cover: await uploadImage(strapi, cover, episode.slug),
+      cover: await uploadImage(strapi, cover, replay.slug),
     }));
   }
 

@@ -26,7 +26,8 @@ function byMonth(airings: Array<Airing>) {
 
 /**
  * Edit-view side panel on shows: every upcoming air date, read live from the
- * form (so it follows calendar clicks before saving), grouped by month.
+ * form (so it follows calendar clicks before saving), grouped by month; ♪ =
+ * the airing has its audio.
  */
 export const UpcomingAiringsPanel: PanelComponent = ({ model, document }) => {
   // Live form value when the panel is inside the edit form, else the saved one.
@@ -67,6 +68,9 @@ export const UpcomingAiringsPanel: PanelComponent = ({ model, document }) => {
                       </Typography>
                       <Typography variant="omega" textColor="neutral600">
                         {a.start}–{a.end}
+                        <span title={a.media ? `Audio: ${a.media.name}` : 'No audio'} style={{ display: 'inline-block', width: '1.5em', textAlign: 'right' }}>
+                          {a.media ? '♪' : ''}
+                        </span>
                       </Typography>
                     </Flex>
                   ))}

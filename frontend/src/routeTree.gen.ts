@@ -15,8 +15,8 @@ import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as EmissionsIndexRouteImport } from './routes/emissions/index'
 import { Route as EmissionsSlugRouteImport } from './routes/emissions/$slug'
-import { Route as ReplayIndexRouteImport } from './routes/replay/index'
-import { Route as ReplaySlugRouteImport } from './routes/replay/$slug'
+import { Route as ReplaysIndexRouteImport } from './routes/replays/index'
+import { Route as ReplaysSlugRouteImport } from './routes/replays/$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -48,14 +48,14 @@ const EmissionsSlugRoute = EmissionsSlugRouteImport.update({
   path: '/emissions/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReplayIndexRoute = ReplayIndexRouteImport.update({
-  id: '/replay/',
-  path: '/replay/',
+const ReplaysIndexRoute = ReplaysIndexRouteImport.update({
+  id: '/replays/',
+  path: '/replays/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReplaySlugRoute = ReplaySlugRouteImport.update({
-  id: '/replay/$slug',
-  path: '/replay/$slug',
+const ReplaysSlugRoute = ReplaysSlugRouteImport.update({
+  id: '/replays/$slug',
+  path: '/replays/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -64,20 +64,20 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/emissions/$slug': typeof EmissionsSlugRoute
-  '/replay/$slug': typeof ReplaySlugRoute
+  '/replays/$slug': typeof ReplaysSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/emissions/': typeof EmissionsIndexRoute
-  '/replay/': typeof ReplayIndexRoute
+  '/replays/': typeof ReplaysIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/emissions/$slug': typeof EmissionsSlugRoute
-  '/replay/$slug': typeof ReplaySlugRoute
+  '/replays/$slug': typeof ReplaysSlugRoute
   '/blog': typeof BlogIndexRoute
   '/emissions': typeof EmissionsIndexRoute
-  '/replay': typeof ReplayIndexRoute
+  '/replays': typeof ReplaysIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -85,10 +85,10 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/emissions/$slug': typeof EmissionsSlugRoute
-  '/replay/$slug': typeof ReplaySlugRoute
+  '/replays/$slug': typeof ReplaysSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/emissions/': typeof EmissionsIndexRoute
-  '/replay/': typeof ReplayIndexRoute
+  '/replays/': typeof ReplaysIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -97,30 +97,30 @@ export interface FileRouteTypes {
     | '/about'
     | '/blog/$slug'
     | '/emissions/$slug'
-    | '/replay/$slug'
+    | '/replays/$slug'
     | '/blog/'
     | '/emissions/'
-    | '/replay/'
+    | '/replays/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
     | '/blog/$slug'
     | '/emissions/$slug'
-    | '/replay/$slug'
+    | '/replays/$slug'
     | '/blog'
     | '/emissions'
-    | '/replay'
+    | '/replays'
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/blog/$slug'
     | '/emissions/$slug'
-    | '/replay/$slug'
+    | '/replays/$slug'
     | '/blog/'
     | '/emissions/'
-    | '/replay/'
+    | '/replays/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -128,10 +128,10 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   BlogSlugRoute: typeof BlogSlugRoute
   EmissionsSlugRoute: typeof EmissionsSlugRoute
-  ReplaySlugRoute: typeof ReplaySlugRoute
+  ReplaysSlugRoute: typeof ReplaysSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
   EmissionsIndexRoute: typeof EmissionsIndexRoute
-  ReplayIndexRoute: typeof ReplayIndexRoute
+  ReplaysIndexRoute: typeof ReplaysIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -178,18 +178,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmissionsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/replay/': {
-      id: '/replay/'
-      path: '/replay'
-      fullPath: '/replay/'
-      preLoaderRoute: typeof ReplayIndexRouteImport
+    '/replays/': {
+      id: '/replays/'
+      path: '/replays'
+      fullPath: '/replays/'
+      preLoaderRoute: typeof ReplaysIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/replay/$slug': {
-      id: '/replay/$slug'
-      path: '/replay/$slug'
-      fullPath: '/replay/$slug'
-      preLoaderRoute: typeof ReplaySlugRouteImport
+    '/replays/$slug': {
+      id: '/replays/$slug'
+      path: '/replays/$slug'
+      fullPath: '/replays/$slug'
+      preLoaderRoute: typeof ReplaysSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -200,10 +200,10 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   BlogSlugRoute: BlogSlugRoute,
   EmissionsSlugRoute: EmissionsSlugRoute,
-  ReplaySlugRoute: ReplaySlugRoute,
+  ReplaysSlugRoute: ReplaysSlugRoute,
   BlogIndexRoute: BlogIndexRoute,
   EmissionsIndexRoute: EmissionsIndexRoute,
-  ReplayIndexRoute: ReplayIndexRoute,
+  ReplaysIndexRoute: ReplaysIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

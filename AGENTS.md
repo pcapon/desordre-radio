@@ -16,7 +16,7 @@ before changing TanStack Router/Start code.
 ```
 desordre-radio/
 ├── frontend/            TanStack Start (React 19, SSR via Nitro node-server)
-├── backend/             Strapi 5 CMS — shows, episodes, articles, authors, categories
+├── backend/             Strapi 5 CMS — shows, replays, articles, authors, categories
 │   └── scripts/seed.js  demo content (seed-data.json), `npm run seed`, idempotent
 ├── Caddyfile            reverse proxy + automatic TLS (the only HTTP entrypoint)
 ├── docker-compose.yml   site stack: caddy + strapi + frontend
@@ -47,7 +47,7 @@ configured in the AzuraCast UI.
   Browser
    ├── <audio> ← RADIO_DOMAIN/listen/<station>/radio.mp3
    ├── now-playing ← AzuraCast REST seed, then SSE push (use-now-playing.ts)
-   ├── replays ← SoundCloud widget iframe (Episode.soundcloudUrl)
+   ├── replays ← SoundCloud widget iframe (Replay.soundcloudUrl)
    └── shows/replays/journal ← Strapi REST
 ```
 
@@ -88,7 +88,7 @@ configured in the AzuraCast UI.
   periodic reconcile on purpose. Playlists are never deleted from Strapi.
 - **Schedule** (Strapi owns it; AzuraCast's Schedule tab is overwritten):
   Show has one JSON custom field `schedule` (`global::airing-calendar`):
-  `{dates: [{date, start, end}], rules: [...]}`. `dates` (one airing per day,
+  `{dates: [{date, start, end, media?}], rules: [...]}`. `dates` (one airing per day,
   station-local "YYYY-MM-DD"/"HH:MM", end < start = ends next day) is the
   source of truth. `rules` are the patterns the editor applied (`weekly` on
   `days`, `monthly` on `days` × `weeks` × every N months, each over
@@ -110,30 +110,58 @@ configured in the AzuraCast UI.
   `src/admin/app.tsx`; the input is `src/admin/components/AiringCalendarInput.tsx`:
   a pattern bar ("Add/Remove these dates") above a 2-month calendar where a
   click toggles a day (with the bar's times) and clicking a day's time edits
-  that airing. Applied patterns show as removable tags (text only, dates stay).
-  An edit-view side panel (`UpcomingAiringsPanel`) lists every upcoming date
-  by month, read live from the form (`useForm`), with an "unsaved" warning.
+  that airing's times. Under it, an *Upcoming airings* list shows every coming
+  date with its audio and an upload button per row (`AudioField`; filter
+  "Only without audio"). Applied patterns show as removable tags (text only,
+  dates stay). An edit-view side panel (`UpcomingAiringsPanel`) lists
+  every upcoming date by month (♪ = has audio), read live from the form
+  (`useForm`), with an "unsaved" warning.
+- **Airing audio** (`media.ts`): a date's optional `media` is
+  `{id, name, duration}`, the AzuraCast media ID of its file. **The file is
+  stored only in AzuraCast** (folder `airings/`). The admin `AudioField`
+  slices it into 10 MB chunks and POSTs them (FormData, `useFetchClient`) to
+  `POST /azuracast/airing-audio`: an *admin* route added in `bootstrap`
+  (`strapi.server.routes({type: 'admin'})`, `admin::isAuthenticatedAdmin`).
+  Each chunk is relayed as a Flow.js chunk to AzuraCast `/files/upload`
+  (AzuraCast nginx/PHP cap a request at 50 MB, hence chunks); after the last
+  one Strapi finds the media by path and returns its ID to the form.
+  `syncShowMedia` makes the show playlist hold **only the file of the
+  current-or-next airing** (first airing whose end > now; none if it has no
+  file). Runs in the save middleware and every 5 min (`azuracastAiringMedia`
+  cron) so the file switches after each airing. Only for shows that use it
+  (a date with `media`, or one of our files in the playlist); others keep a
+  hand-managed playlist. The same cron adds the file of every airing that
+  ended < 24 h ago to the **`Rediffusions`** playlist (found by name, created
+  if missing: shuffle, unscheduled, i.e. general rotation; weight and other
+  settings are the operator's, in AzuraCast), and tags files
+  `artist = show title`, `title = "Diffusion du <date>"` for now-playing.
+  Nightly (`30 4 * * *`) `cleanupAiringMedia` deletes `airings/` files that
+  no airing (past or upcoming) points to and no playlist holds, uploaded
+  > 24 h ago (replaced or abandoned uploads; a not-yet-saved one survives). The public Show API strips `media`
+  (`api/show/controllers/show.ts`); `airings[].local` never has it.
   `applyAdminLayout` (bootstrap) writes labels, hints and rows into the
   content-manager configuration store and hides `airings` from the show form:
   edits made in "Configure the view" to these keys are reset at boot.
-- `episodes.ts` (cron every 5 min, `config/cron-tasks.ts`): for each `is_now`
-  playlist slot of the schedule, creates a draft Episode for the matching show
+- `replays.ts` (cron every 5 min, `config/cron-tasks.ts`): for each `is_now`
+  playlist slot of the schedule, creates a draft Replay for the matching show
   with `airedAt = slot start`, deduped on (show, airedAt). Drafts may omit the
   required `soundcloudUrl`: Strapi 5 only enforces `required` on publish.
 - Off unless `AZURACAST_API_URL`, `AZURACAST_STATION` and `AZURACAST_API_KEY`
   are all set (compose derives the URL from `AZURACAST_UPSTREAM`).
 
 ### Frontend ↔ SoundCloud (replays)
-- Replays are SoundCloud tracks: an Episode has a required `soundcloudUrl`
-  (no audio upload). `frontend/src/lib/episode.ts` turns it into a
-  `PlayerTrack` (`kind: 'episode'`).
+- Replays (`api::replay.replay`, `/replays` on the site) are SoundCloud
+  tracks: a Replay has a required `soundcloudUrl` (no audio upload).
+  `frontend/src/lib/replay.ts` turns it into a `PlayerTrack` (`kind: 'replay'`).
+  It was called Episode: its tables keep the name `episodes`
+  (`collectionName`), see `backend/database/migrations/`.
 - `player-context.tsx` drives two engines: `<audio>` for the live stream and
   **one persistent SoundCloud widget iframe** (`lib/player/soundcloud.ts`) for
   replays. The dock's play/pause/seek/volume go to whichever is current.
-- On an episode page, `SoundCloudEmbed` renders an empty slot and the provider
+- On a replay page, `SoundCloudEmbed` renders an empty slot and the provider
   positions that same iframe over it, so the visible SoundCloud player and the
   dock are one instance (play in either, both update; playback survives
-  navigation). Off episode pages the iframe is parked offscreen. If another
+  navigation). Off replay pages the iframe is parked offscreen. If another
   replay is playing when a page opens, the slot offers to switch instead of
   cutting it.
 
@@ -158,7 +186,7 @@ configured in the AzuraCast UI.
 
 ### Content
 All site content comes from Strapi; there is **no frontend fallback data**.
-Shows (`/emissions`) are ordered by their latest episode's `airedAt`, computed
+Shows (`/emissions`) are ordered by their latest replay's `airedAt`, computed
 in `loaders/shows.ts` (Strapi can't sort on a relation aggregate); the home
 page keeps the 3 most recently aired.
 The home page tolerates a CMS outage (sections hidden); list/detail routes let
@@ -274,6 +302,11 @@ on ports 8080/8443, then `docker compose up -d --build`, then AzuraCast settings
   AzuraCast; the site's Rendez-vous text follows on publish. The seed creates
   playlists when the API key is set, and turns each seed show's `rules` into
   dates for the next 3 months.
+- AzuraCast's `airings/` media folder belongs to Strapi (orphan files are
+  deleted nightly), and so does the content of any show playlist that uses
+  airing audio (other tracks are removed within 5 min). Don't rename the
+  `Rediffusions` playlist (a new one would be created). An airing's file is
+  only queued once the show is **saved** with it.
 - Strapi trusts proxy headers (`config/server.ts`, `proxy.koa`) so secure admin
   cookies work behind Caddy.
 

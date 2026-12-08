@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addMonths,
+  currentOrNextAiring,
   datesFrom,
   describeRule,
   fromScheduleItems,
@@ -144,4 +145,24 @@ test('describeRule', () => {
     '1st, 3rd & last Tue of the month, every 2 months · 20:00–22:00',
   );
   assert.equal(describeRule(weekly({ days: [1, 2, 3, 4, 5, 6, 7] })), 'Daily · 20:00–22:00');
+});
+
+test('airing audio: kept by toCalendar and mergeDates, stripped from instants', () => {
+  const media = { id: 12, name: 'show.mp3', duration: 3600 };
+  const cal = toCalendar({ dates: [{ date: '2026-12-10', start: '20:00', end: '22:00', media }, { date: '2026-12-11', start: '20:00', end: '22:00', media: { id: 'x' } }] });
+  assert.deepEqual(cal.dates[0].media, media);
+  assert.equal(cal.dates[1].media, undefined);
+  // Re-applying a pattern changes the times but keeps the day's file.
+  const merged = mergeDates(cal.dates, [{ date: '2026-12-10', start: '21:00', end: '23:00' }]);
+  assert.deepEqual(merged[0], { date: '2026-12-10', start: '21:00', end: '23:00', media });
+  assert.deepEqual(toInstants(cal.dates[0], 'UTC').local, { date: '2026-12-10', start: '20:00', end: '22:00' });
+});
+
+test('currentOrNextAiring: on air until its end, then the next one', () => {
+  const cal = toCalendar({ dates: [{ date: '2026-12-10', start: '23:00', end: '01:00' }, { date: '2026-12-12', start: '20:00', end: '22:00' }] });
+  const at = (iso: string) => currentOrNextAiring(cal, new Date(iso), 'Europe/Paris')?.date;
+  assert.equal(at('2026-12-10T12:00:00Z'), '2026-12-10');
+  assert.equal(at('2026-12-10T23:30:00Z'), '2026-12-10'); // 00:30 Paris, still on air
+  assert.equal(at('2026-12-11T00:00:00Z'), '2026-12-12'); // ended at 01:00 Paris
+  assert.equal(at('2026-12-12T21:00:00Z'), undefined);
 });

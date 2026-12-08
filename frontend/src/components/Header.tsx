@@ -14,7 +14,7 @@ const nav = () =>
   [
     { to: '/', label: m.nav_live() },
     { to: '/emissions', label: m.nav_shows() },
-    { to: '/replay', label: m.nav_replay() },
+    { to: '/replays', label: m.nav_replay() },
     { to: '/blog', label: m.nav_blog() },
     { to: '/about', label: m.nav_about() },
   ] as const

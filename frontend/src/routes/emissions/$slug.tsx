@@ -2,11 +2,11 @@ import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { strapiApi } from '@/data/loaders'
 import { SlicedImage } from '@/components/SlicedImage'
-import { EpisodeList } from '@/components/EpisodeList'
+import { ReplayList } from '@/components/ReplayList'
 import { NextSlot } from '@/components/NextSlot'
 import { describeSlots } from '@/lib/slots'
 import { Pagination } from '@/components/pagination'
-import type { TEpisode, TShow } from '@/types/strapi'
+import type { TReplay, TShow } from '@/types/strapi'
 import { m } from '#/paraglide/messages'
 
 // Absent page = 1, so a bare /emissions/<slug> URL is never rewritten.
@@ -19,7 +19,7 @@ function validateSearch(input: Record<string, unknown>): ShowSearch {
 
 type LoaderResult = {
   show: TShow
-  episodes: Array<TEpisode>
+  replays: Array<TReplay>
   total: number
   pageCount: number
 }
@@ -30,9 +30,9 @@ export const Route = createFileRoute('/emissions/$slug')({
   validateSearch,
   loaderDeps: ({ search }) => ({ page: search.page }),
   loader: async ({ params, deps }): Promise<LoaderResult> => {
-    const [showRes, episodesRes] = await Promise.all([
+    const [showRes, replaysRes] = await Promise.all([
       strapiApi.shows.getShowBySlugData({ data: params.slug }),
-      strapiApi.episodes.getEpisodesData({
+      strapiApi.replays.getReplaysData({
         data: { show: params.slug, page: deps.page },
       }),
     ])
@@ -40,9 +40,9 @@ export const Route = createFileRoute('/emissions/$slug')({
     if (!show) throw notFound()
     return {
       show,
-      episodes: episodesRes.data ?? [],
-      total: episodesRes.meta?.pagination?.total ?? 0,
-      pageCount: episodesRes.meta?.pagination?.pageCount ?? 1,
+      replays: replaysRes.data ?? [],
+      total: replaysRes.meta?.pagination?.total ?? 0,
+      pageCount: replaysRes.meta?.pagination?.pageCount ?? 1,
     }
   },
 })
@@ -62,7 +62,7 @@ function ShowNotFound() {
 }
 
 function ShowDetail() {
-  const { show, episodes, total, pageCount } = Route.useLoaderData()
+  const { show, replays, total, pageCount } = Route.useLoaderData()
   const rendezVous = describeSlots(show.schedule?.rules)
 
   return (
@@ -128,13 +128,13 @@ function ShowDetail() {
             {m.show_replays()}
           </h2>
         </div>
-        {episodes.length === 0 ? (
+        {replays.length === 0 ? (
           <p className="demo-muted py-10">
             {m.show_no_replays()}
           </p>
         ) : (
           <>
-            <EpisodeList episodes={episodes} hideShow />
+            <ReplayList replays={replays} hideShow />
             {pageCount > 1 && (
               <div className="mt-10">
                 <Pagination pageCount={pageCount} />

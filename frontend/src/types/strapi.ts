@@ -69,11 +69,11 @@ export type TShow = {
   azuracastPlaylist?: string
   /** AzuraCast playlist ID: the actual link, managed by Strapi. */
   azuracastPlaylistId?: number | null
-  episodes?: Array<TEpisode>
-  /** Computed by the shows loader: latest episode air date. */
+  replays?: Array<TReplay>
+  /** Computed by the shows loader: latest replay air date. */
   lastAiredAt?: string
   /** Computed by the shows loader: number of published replays. */
-  episodeCount?: number
+  replayCount?: number
   createdAt: string
   updatedAt: string
   publishedAt: string
@@ -103,8 +103,8 @@ export type TSlot = {
 /** One concrete airing of a show (ISO instants). */
 export type TAiring = { start: string; end: string }
 
-// Replay episode content type (an on-demand recording)
-export type TEpisode = {
+// Replay content type (an on-demand recording of a past airing)
+export type TReplay = {
   id: number
   documentId: string
   title: string
@@ -114,7 +114,7 @@ export type TEpisode = {
   soundcloudUrl: string
   /** Duration in seconds. */
   duration?: number
-  /** When the episode originally aired (ISO date). */
+  /** When the replay originally aired (ISO date). */
   airedAt?: string
   cover?: TImage
   show?: TShow

@@ -72,7 +72,7 @@
   transform: translateX(0.4rem);
 }
 
-/* The hovered episode's cover, floating next to the cursor. */
+/* The hovered replay's cover, floating next to the cursor. */
 .preview {
   position: fixed;
   top: 0;
