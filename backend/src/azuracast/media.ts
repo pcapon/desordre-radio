@@ -137,11 +137,16 @@ const hasAudio = (calendar: Calendar) => calendar.dates.some((a) => a.media);
 const frenchDate = (date: string) =>
   new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
 
-/** Tags shown by now-playing (live airing and rediffusions): "<Show> - Diffusion du …". */
-const airingTags = (showTitle: string, airing: Airing) => ({
-  artist: showTitle,
-  title: `Diffusion du ${frenchDate(airing.date)}`,
-});
+/**
+ * Tags shown by now-playing (live airing and rediffusions): "<Show> - Diffusion
+ * du …". `text` must be sent too: AzuraCast derives the song ID (history,
+ * now-playing `text`) from it, and only rebuilds it when it is empty, so
+ * without it the file keeps the text of its upload (the file name).
+ */
+const airingTags = (showTitle: string, airing: Airing) => {
+  const title = `Diffusion du ${frenchDate(airing.date)}`;
+  return { artist: showTitle, title, text: `${showTitle} - ${title}` };
+};
 
 /**
  * Make the show's playlist hold only the audio of its current-or-next airing.

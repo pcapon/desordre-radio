@@ -162,11 +162,11 @@ export function getMedia(id: number): Promise<AzuraMedia | null> {
   return request<AzuraMedia>('GET', `/file/${id}`);
 }
 
-/** Replace the playlists a file belongs to (and optionally its title/artist tags). */
+/** Replace the playlists a file belongs to (and optionally its tags). */
 export async function setMediaPlaylists(
   id: number,
   playlistIds: Array<number>,
-  tags: { title?: string; artist?: string } = {},
+  tags: { title?: string; artist?: string; text?: string } = {},
 ): Promise<void> {
   await request('PUT', `/file/${id}`, { playlists: playlistIds, ...tags });
 }
