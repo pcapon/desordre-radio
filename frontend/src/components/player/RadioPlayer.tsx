@@ -42,9 +42,17 @@ export function RadioPlayer() {
     showOnAir && nowPlaying?.title ? nowPlaying.title : trackTitle
   const onAirLabel =
     nowPlaying?.show ?? onAirShow?.title ?? nowPlaying?.playlist
+  // Airing files are tagged artist = show title: don't repeat it as the label.
+  const sameName = (x?: string, y?: string) =>
+    Boolean(x && y && x.trim().toLowerCase() === y.trim().toLowerCase())
   const liveSubtitle =
     showOnAir && (nowPlaying?.artist || onAirLabel)
-      ? [nowPlaying?.artist, onAirLabel].filter(Boolean).join(' · ')
+      ? [
+          nowPlaying?.artist,
+          sameName(nowPlaying?.artist, onAirLabel) ? undefined : onAirLabel,
+        ]
+          .filter(Boolean)
+          .join(' · ')
       : track?.subtitle
 
   // Primary button: when nothing is loaded yet, default to tuning in live.

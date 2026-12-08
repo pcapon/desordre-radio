@@ -88,7 +88,7 @@ configured in the AzuraCast UI.
   periodic reconcile on purpose. Playlists are never deleted from Strapi.
 - **Schedule** (Strapi owns it; AzuraCast's Schedule tab is overwritten):
   Show has one JSON custom field `schedule` (`global::airing-calendar`):
-  `{dates: [{date, start, end, media?}], rules: [...]}`. `dates` (one airing per day,
+  `{dates: [{date, start, end, title?, media?}], rules: [...]}`. `dates` (one airing per day,
   station-local "YYYY-MM-DD"/"HH:MM", end < start = ends next day) is the
   source of truth. `rules` are the patterns the editor applied (`weekly` on
   `days`, `monthly` on `days` × `weeks` × every N months, each over
@@ -138,7 +138,11 @@ configured in the AzuraCast UI.
   ended < 24 h ago to the **`Rediffusions`** playlist (found by name, created
   if missing: shuffle, unscheduled, i.e. general rotation; weight and other
   settings are the operator's, in AzuraCast), and tags files
-  `artist = show title`, `title = "Diffusion du <date>"` for now-playing.
+  `artist = show title`, `title` = the airing's `title` (editable per row in
+  *Upcoming airings*) or `"Diffusion du <date>"`, plus `text` (AzuraCast
+  only rebuilds its song ID from `text`). A queued file is retagged when the
+  title changes, but the track on air keeps the metadata it started with.
+  The player hides its playlist/show label when it equals `artist`.
   Nightly (`30 4 * * *`) `cleanupAiringMedia` deletes `airings/` files that
   no airing (past or upcoming) points to and no playlist holds, uploaded
   > 24 h ago (replaced or abandoned uploads; a not-yet-saved one survives). The public Show API strips `media`

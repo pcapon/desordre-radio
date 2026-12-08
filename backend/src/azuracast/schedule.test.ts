@@ -166,3 +166,26 @@ test('currentOrNextAiring: on air until its end, then the next one', () => {
   assert.equal(at('2026-12-11T00:00:00Z'), '2026-12-12'); // ended at 01:00 Paris
   assert.equal(at('2026-12-12T21:00:00Z'), undefined);
 });
+
+test('airing titles: cleaned, kept across merges, exposed in local', () => {
+  const cal = toCalendar({
+    dates: [
+      { date: '2026-12-10', start: '20:00', end: '22:00', title: '  Capon   invite Eendracht ' },
+      { date: '2026-12-17', start: '20:00', end: '22:00', title: '   ' },
+    ],
+  });
+  assert.equal(cal.dates[0].title, 'Capon invite Eendracht');
+  assert.equal('title' in cal.dates[1], false);
+  assert.equal(toCalendar({ dates: [{ date: '2026-12-10', start: '20:00', end: '22:00', title: 'x'.repeat(500) }] }).dates[0].title?.length, 200);
+
+  const merged = mergeDates(cal.dates, [{ date: '2026-12-10', start: '21:00', end: '23:00' }]);
+  assert.equal(merged[0].title, 'Capon invite Eendracht');
+  assert.equal(merged[0].start, '21:00');
+
+  assert.deepEqual(toInstants(cal.dates[0], 'Europe/Paris').local, {
+    date: '2026-12-10',
+    start: '20:00',
+    end: '22:00',
+    title: 'Capon invite Eendracht',
+  });
+});

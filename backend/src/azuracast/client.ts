@@ -110,6 +110,9 @@ export type AzuraMedia = {
   length?: number;
   uploaded_at?: number;
   playlists?: Array<{ id: number }>;
+  title?: string | null;
+  artist?: string | null;
+  text?: string | null;
 };
 
 type FileListItem = { path: string; type: string; media?: AzuraMedia | null };

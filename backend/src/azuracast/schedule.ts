@@ -21,8 +21,15 @@
  */
 export type AiringMedia = { id: number; name: string; duration?: number };
 
-/** One airing, station-local. `end` < `start` means it ends the next day. */
-export type Airing = { date: string; start: string; end: string; media?: AiringMedia };
+/**
+ * One airing, station-local. `end` < `start` means it ends the next day.
+ * `title` (optional, e.g. "Capon invite Eendracht") names this airing on air
+ * and on the site; without it, "Diffusion du <date>" is used on air.
+ */
+export type Airing = { date: string; start: string; end: string; title?: string; media?: AiringMedia };
+
+/** Longest airing title kept (AzuraCast's title tag is 255 characters). */
+export const AIRING_TITLE_MAX = 200;
 
 /** A pattern applied in the admin to add (or remove) dates over [startDate, endDate]. */
 export type Rule = {
@@ -174,10 +181,12 @@ export function toCalendar(raw: unknown): Calendar {
   const dates = (Array.isArray(obj.dates) ? obj.dates : [])
     .map((d: Record<string, unknown>): Airing => {
       const media = toMedia(d?.media);
+      const title = typeof d?.title === 'string' ? d.title.trim().replace(/\s+/g, ' ').slice(0, AIRING_TITLE_MAX) : '';
       return {
         date: String(d?.date ?? ''),
         start: hhmm(String(d?.start ?? '')),
         end: hhmm(String(d?.end ?? '')),
+        ...(title ? { title } : {}),
         ...(media ? { media } : {}),
       };
     })
@@ -212,13 +221,14 @@ export function validateCalendar(calendar: Calendar): Array<string> {
 
 /**
  * `dates` with `added` merged in, sorted. An added airing replaces the one on
- * the same day (new times) but keeps its audio unless it brings its own.
+ * the same day (new times) but keeps its title and audio unless it brings its own.
  */
 export function mergeDates(dates: Array<Airing>, added: Array<Airing>): Array<Airing> {
   const existing = new Map(dates.map((a) => [a.date, a]));
   const merged = added.map((a) => {
+    const title = a.title ?? existing.get(a.date)?.title;
     const media = a.media ?? existing.get(a.date)?.media;
-    return media ? { ...a, media } : a;
+    return { ...a, ...(title ? { title } : {}), ...(media ? { media } : {}) };
   });
   const replaced = new Set(added.map((a) => a.date));
   return [...dates.filter((a) => !replaced.has(a.date)), ...merged].sort(byDate);
@@ -332,7 +342,7 @@ function wallToIso(date: string, time: string, timeZone: string): string {
 /** Real start/end instants (ISO, UTC) of an airing in the station's time zone, plus the airing itself (without its audio). */
 export function toInstants(a: Airing, timeZone: string): { start: string; end: string; local: Airing } {
   const endDate = a.end <= a.start ? addDays(a.date, 1) : a.date;
-  const local = { date: a.date, start: a.start, end: a.end };
+  const local = { date: a.date, start: a.start, end: a.end, ...(a.title ? { title: a.title } : {}) };
   return { start: wallToIso(a.date, a.start, timeZone), end: wallToIso(endDate, a.end, timeZone), local };
 }
 

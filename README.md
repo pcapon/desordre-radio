@@ -109,8 +109,10 @@ and Strapi owns the link.
   *Rediffusions* playlist (created by Strapi: shuffle, unscheduled), so past
   airings play at random whenever no show is scheduled. Tune its mix with
   the music rotation by playlist **weight** in AzuraCast (or disable the
-  music playlist for rediffusions only). Tagged "<Show> - Diffusion du …"
-  for now-playing. To drop one, remove it from the playlist in AzuraCast
+  music playlist for rediffusions only). Tagged "<Show> - <airing title>"
+  for now-playing: the title typed on the row in *Upcoming airings*, else
+  "Diffusion du <date>"; set it before the airing starts (the track on air
+  keeps its metadata). To drop one, remove it from the playlist in AzuraCast
   (more than 24 h after its airing, else it is re-added). Aired files are
   kept; only replaced or abandoned uploads are deleted (nightly).
 - While a show's slot is on air, Strapi creates a **draft replay** for it

@@ -150,9 +150,12 @@ const frenchDate = (date: string) =>
  * without it the file keeps the text of its upload (the file name).
  */
 const airingTags = (showTitle: string, airing: Airing) => {
-  const title = `Diffusion du ${frenchDate(airing.date)}`;
+  const title = airing.title || `Diffusion du ${frenchDate(airing.date)}`;
   return { artist: showTitle, title, text: `${showTitle} - ${title}` };
 };
+
+const sameTags = (media: azuracast.AzuraMedia, tags: ReturnType<typeof airingTags>) =>
+  media.title === tags.title && media.artist === tags.artist && media.text === tags.text;
 
 /**
  * Make the show's playlist hold only the audio of its current-or-next airing.
@@ -177,14 +180,25 @@ export async function syncShowMedia(strapi: Core.Strapi, show: ShowDoc): Promise
     await azuracast.setMediaPlaylists(media.id, otherPlaylists(media));
     strapi.log.info(`azuracast: "${media.path}" removed from the playlist of "${show.title}"`);
   }
-  if (!next || wanted == null || inPlaylist.some((m) => m.id === wanted)) return;
+  if (!next || wanted == null) return;
+
+  const tags = airingTags(show.title, next);
+  const queued = inPlaylist.find((m) => m.id === wanted);
+  if (queued) {
+    // Already queued: follow a title edited since (shown by now-playing).
+    if (!sameTags(queued, tags)) {
+      await azuracast.setMediaPlaylists(queued.id, [...otherPlaylists(queued), playlistId], tags);
+      strapi.log.info(`azuracast: "${queued.path}" retagged "${tags.text}"`);
+    }
+    return;
+  }
 
   const media = await azuracast.getMedia(wanted);
   if (!media) {
     strapi.log.warn(`azuracast: the audio of the next airing of "${show.title}" (media ${wanted}) is gone from AzuraCast; upload it again`);
     return;
   }
-  await azuracast.setMediaPlaylists(media.id, [...otherPlaylists(media), playlistId], airingTags(show.title, next));
+  await azuracast.setMediaPlaylists(media.id, [...otherPlaylists(media), playlistId], tags);
   strapi.log.info(`azuracast: "${media.path}" queued in the playlist of "${show.title}"`);
 }
 

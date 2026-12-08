@@ -10,6 +10,7 @@ import {
   SingleSelect,
   SingleSelectOption,
   Tag,
+  TextInput,
   TimePicker,
   Typography,
 } from '@strapi/design-system';
@@ -17,6 +18,7 @@ import { ChevronLeft, ChevronRight, Cross } from '@strapi/icons';
 import { getFetchClient } from '@strapi/strapi/admin';
 import {
   addMonths,
+  AIRING_TITLE_MAX,
   daysInMonth,
   describeRule,
   isoWeekday,
@@ -199,6 +201,16 @@ export default function AiringCalendarInput({ name, label, hint, error, required
         if (a.date !== date) return a;
         const { media: _old, ...rest } = a;
         return media ? { ...rest, media } : rest;
+      }),
+    });
+
+  const setTitle = (date: string, title: string) =>
+    emit({
+      ...latest.current,
+      dates: latest.current.dates.map((a) => {
+        if (a.date !== date) return a;
+        const { title: _old, ...rest } = a;
+        return title ? { ...rest, title } : rest;
       }),
     });
 
@@ -452,6 +464,11 @@ export default function AiringCalendarInput({ name, label, hint, error, required
                         {a.start}–{a.end}
                       </Typography>
                     </DateButton>
+                    <TitleField
+                      value={a.title ?? ''}
+                      disabled={disabled}
+                      onChange={(title) => setTitle(a.date, title)}
+                    />
                     <AudioField
                       airing={a}
                       disabled={disabled}
@@ -523,6 +540,49 @@ const errorMessage = (err: unknown) => {
  * Audio of one airing: uploaded in chunks through Strapi to AzuraCast, which
  * keeps the file; the airing only stores its media ID. Saved with the show.
  */
+/**
+ * This airing's own title ("Capon invite Eendracht"): shown on air instead of
+ * "Diffusion du <date>". Edited locally and applied on blur/Enter, so typing
+ * isn't fought by the value cleanup (trimmed spaces).
+ */
+function TitleField({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: string;
+  disabled?: boolean;
+  onChange: (title: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const commit = () => {
+    const title = draft.trim().replace(/\s+/g, ' ').slice(0, AIRING_TITLE_MAX);
+    if (title !== value) onChange(title);
+    else setDraft(value);
+  };
+  return (
+    <Box width="260px" style={{ flex: 'none' }}>
+      <TextInput
+        aria-label="Airing title"
+        placeholder="Title (optional)"
+        size="S"
+        value={draft}
+        maxLength={AIRING_TITLE_MAX}
+        disabled={disabled}
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+          }
+        }}
+      />
+    </Box>
+  );
+}
+
 function AudioField({
   airing,
   disabled,
