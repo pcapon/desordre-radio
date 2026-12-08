@@ -20,7 +20,7 @@ desordre-radio/
 │   └── scripts/seed.js  demo content (seed-data.json), `npm run seed`, idempotent
 ├── Caddyfile            reverse proxy + automatic TLS (the only HTTP entrypoint)
 ├── docker-compose.yml   site stack: caddy + strapi + frontend
-├── docker-compose.dev.yml  local dev: Strapi in develop mode on :1337
+├── docker-compose.dev.yml  local dev: Strapi (develop) on :1337 + AzuraCast on :8080
 └── .env.example         domains, AzuraCast station, Strapi secrets
 ```
 
@@ -227,7 +227,10 @@ on ports 8080/8443, then `docker compose up -d --build`, then AzuraCast settings
   Liquidsoap script, Icecast config, Strapi track/live-session/now-playing types
   and a Strapi "radio control" plugin. Operators use the AzuraCast UI.
 - **AzuraCast is installed with its official `docker.sh`, not inlined in our
-  compose**, so it keeps its supported update and backup path.
+  compose**, so it keeps its supported update and backup path. **Dev only**
+  inlines it in `docker-compose.dev.yml` (same image, fixed `azuracast_*`
+  volume names, optional git-ignored `.env.azuracast`, no updater container);
+  dev Strapi reaches it at `http://azuracast:8080` and waits for its healthcheck.
 - **Caddy is the single TLS edge**; AzuraCast runs on 8080 with LetsEncrypt off.
 - **Strapi is editorial only**, on SQLite + local uploads: one file and one
   folder to back up, no Postgres/MinIO to run.

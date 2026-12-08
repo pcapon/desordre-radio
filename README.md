@@ -15,16 +15,24 @@ Caddyfile   TLS + routing for site / CMS / AzuraCast
 ```bash
 cd frontend && pnpm install && pnpm dev   # http://localhost:3000
 ```
-All content (shows, replays, blog) comes from Strapi, so start it too, then
-seed it with demo content once (idempotent, safe to re-run):
+The dev backend (Strapi in develop mode + AzuraCast) is one command; seed
+Strapi with demo content once (idempotent, safe to re-run):
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d strapi   # http://localhost:1337/admin
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d   # Strapi :1337/admin, AzuraCast :8080
 docker compose -f docker-compose.yml -f docker-compose.dev.yml exec strapi npm run seed
 ```
+- AzuraCast: on first start, create the admin and a station with short name
+  `AZURACAST_STATION`, then an API key in `AZURACAST_API_KEY` (root `.env`)
+  for the show ↔ playlist sync. Strapi reaches it at `http://azuracast:8080`.
+- Optional `.env.azuracast` (git-ignored) holds AzuraCast settings, e.g.
+  `MYSQL_PASSWORD` when reusing the volumes of an earlier standalone install
+  (the `azuracast_*` volume names are fixed for that).
+- Update AzuraCast: `… pull azuracast && … up -d azuracast` (same `-f` flags).
+- Frontend: `VITE_AZURACAST_URL=http://localhost:8080` in
+  `frontend/.env.local` for the stream and live now-playing.
+
 Without Strapi the home page still shows the live hero and player; the
 replay and blog pages show an error.
-To get live now-playing in dev, set `VITE_AZURACAST_URL` in
-`frontend/.env.local` to your AzuraCast instance (its API is public).
 
 ## Deploy (one VPS)
 

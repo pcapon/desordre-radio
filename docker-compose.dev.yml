@@ -1,6 +1,12 @@
-# Local development: only Strapi, in develop mode, on localhost:1337.
-#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up strapi
+# Local development: Strapi (develop mode) + AzuraCast, one command:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+# Strapi on http://localhost:1337, AzuraCast on http://localhost:8080.
 # Run the frontend with `pnpm dev` (see frontend/.env.local).
+#
+# AzuraCast is inlined here for dev only; production keeps the official
+# docker.sh install (see README). Update it with:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml pull azuracast
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d azuracast
 services:
   caddy:
     profiles: ['prod']
@@ -12,6 +18,7 @@ services:
     environment:
       NODE_ENV: development
       PUBLIC_URL: http://localhost:1337
+      AZURACAST_API_URL: http://azuracast:8080
     command: npm run develop
     ports:
       - '1337:1337'
@@ -19,6 +26,55 @@ services:
       - ./backend:/app
       - strapi_node_modules:/app/node_modules
       - strapi_data:/app/data
+    # The boot reconcile needs AzuraCast's API up.
+    depends_on:
+      azuracast:
+        condition: service_healthy
+
+  azuracast:
+    image: ghcr.io/azuracast/azuracast:${AZURACAST_VERSION:-latest}
+    restart: unless-stopped
+    # Optional: AzuraCast settings, e.g. MYSQL_PASSWORD of an existing database.
+    # Without it, a fresh install uses AzuraCast's defaults.
+    env_file:
+      - path: .env.azuracast
+        required: false
+    environment:
+      # Ports nginx listens on inside the container (and in AzuraCast's URLs).
+      AZURACAST_HTTP_PORT: 8080
+      AZURACAST_HTTPS_PORT: 8443
+      AZURACAST_SFTP_PORT: 2022
+    ports:
+      - '8080:8080' # web, API, SSE, /listen/ proxy
+      - '8000:8000' # direct Icecast (first station)
+      - '8005:8005' # DJ input (first station)
+    volumes:
+      - azuracast_station_data:/var/azuracast/stations
+      - azuracast_backups:/var/azuracast/backups
+      - azuracast_db_data:/var/lib/mysql
+      - azuracast_www_uploads:/var/azuracast/storage/uploads
+      - azuracast_geolite_install:/var/azuracast/storage/geoip
+      - azuracast_sftpgo_data:/var/azuracast/storage/sftpgo
+      - azuracast_acme:/var/azuracast/storage/acme
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:8080/api/status']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    logging:
+      options: { max-size: '1m', max-file: '5' }
 
 volumes:
   strapi_node_modules:
+  # Fixed names = the volumes of a standalone AzuraCast compose project
+  # named "azuracast", so an existing dev install keeps its data.
+  azuracast_station_data: { name: azuracast_station_data }
+  azuracast_backups: { name: azuracast_backups }
+  azuracast_db_data: { name: azuracast_db_data }
+  azuracast_www_uploads: { name: azuracast_www_uploads }
+  azuracast_geolite_install: { name: azuracast_geolite_install }
+  azuracast_sftpgo_data: { name: azuracast_sftpgo_data }
+  azuracast_acme: { name: azuracast_acme }
