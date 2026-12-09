@@ -101,7 +101,18 @@ export type TSlot = {
 }
 
 /** One concrete airing of a show (ISO instants). */
-export type TAiring = { start: string; end: string }
+export type TAiring = {
+  start: string
+  end: string
+  /** The airing as entered (station-local), with its optional title and image. */
+  local?: {
+    date: string
+    start: string
+    end: string
+    title?: string
+    image?: { id: number; url: string; name?: string }
+  }
+}
 
 // Replay content type (an on-demand recording of a past airing)
 export type TReplay = {

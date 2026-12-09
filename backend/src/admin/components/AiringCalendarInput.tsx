@@ -14,8 +14,8 @@ import {
   TimePicker,
   Typography,
 } from '@strapi/design-system';
-import { ChevronLeft, ChevronRight, Cross } from '@strapi/icons';
-import { getFetchClient } from '@strapi/strapi/admin';
+import { ChevronLeft, ChevronRight, Cross, Image as ImageIcon } from '@strapi/icons';
+import { getFetchClient, useStrapiApp } from '@strapi/strapi/admin';
 import {
   addMonths,
   AIRING_TITLE_MAX,
@@ -29,6 +29,7 @@ import {
   toCalendar,
   validateRule,
   type Airing,
+  type AiringImage,
   type AiringMedia,
   type Calendar,
   type Rule,
@@ -211,6 +212,16 @@ export default function AiringCalendarInput({ name, label, hint, error, required
         if (a.date !== date) return a;
         const { title: _old, ...rest } = a;
         return title ? { ...rest, title } : rest;
+      }),
+    });
+
+  const setImage = (date: string, image: AiringImage | undefined) =>
+    emit({
+      ...latest.current,
+      dates: latest.current.dates.map((a) => {
+        if (a.date !== date) return a;
+        const { image: _old, ...rest } = a;
+        return image ? { ...rest, image } : rest;
       }),
     });
 
@@ -464,6 +475,11 @@ export default function AiringCalendarInput({ name, label, hint, error, required
                         {a.start}–{a.end}
                       </Typography>
                     </DateButton>
+                    <ImageField
+                      image={a.image}
+                      disabled={disabled}
+                      onChange={(image) => setImage(a.date, image)}
+                    />
                     <TitleField
                       value={a.title ?? ''}
                       disabled={disabled}
@@ -540,6 +556,59 @@ const errorMessage = (err: unknown) => {
  * Audio of one airing: uploaded in chunks through Strapi to AzuraCast, which
  * keeps the file; the airing only stores its media ID. Saved with the show.
  */
+type LibraryAsset = { id: number; url: string; name?: string; mime?: string };
+
+/**
+ * This airing's image (Strapi media library, via its own picker dialog):
+ * replaces the show cover in the player and as AzuraCast album art.
+ */
+function ImageField({
+  image,
+  disabled,
+  onChange,
+}: {
+  image?: AiringImage;
+  disabled?: boolean;
+  onChange: (image: AiringImage | undefined) => void;
+}) {
+  const components = useStrapiApp('AiringImage', (state) => state.components);
+  const MediaLibraryDialog = components['media-library'] as unknown as React.ComponentType<{
+    allowedTypes?: Array<string>;
+    onClose: () => void;
+    onSelectAssets: (assets: Array<LibraryAsset>) => void;
+  }>;
+  const [open, setOpen] = useState(false);
+  return (
+    <Flex gap={1} alignItems="center" style={{ flex: 'none' }}>
+      <ThumbButton
+        type="button"
+        disabled={disabled}
+        title={image ? `Image: ${image.name ?? 'airing image'} · click to change` : 'Add an image (else the show cover is used)'}
+        aria-label={image ? 'Change the airing image' : 'Add an airing image'}
+        onClick={() => setOpen(true)}
+      >
+        {image ? <img src={image.url} alt="" /> : <ImageIcon />}
+      </ThumbButton>
+      {image && (
+        <IconButtonSmall type="button" disabled={disabled} aria-label="Remove the airing image" title="Remove the image" onClick={() => onChange(undefined)}>
+          <Cross />
+        </IconButtonSmall>
+      )}
+      {open && MediaLibraryDialog && (
+        <MediaLibraryDialog
+          allowedTypes={['images']}
+          onClose={() => setOpen(false)}
+          onSelectAssets={(assets) => {
+            const asset = assets[0];
+            if (asset) onChange({ id: asset.id, url: asset.url, ...(asset.name ? { name: asset.name } : {}) });
+            setOpen(false);
+          }}
+        />
+      )}
+    </Flex>
+  );
+}
+
 /**
  * This airing's own title ("Capon invite Eendracht"): shown on air instead of
  * "Diffusion du <date>". Edited locally and applied on blur/Enter, so typing
@@ -866,6 +935,54 @@ const AiringRow = styled.div<{ $active: boolean }>`
   border-top: 1px solid ${({ theme }) => theme.colors.neutral150};
   border-radius: ${({ theme }) => theme.borderRadius};
   background: ${({ theme, $active }) => ($active ? theme.colors.primary100 : 'transparent')};
+`;
+
+const ThumbButton = styled.button`
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px dashed ${({ theme }) => theme.colors.neutral300};
+  border-radius: ${({ theme }) => theme.borderRadius};
+  background: ${({ theme }) => theme.colors.neutral100};
+  color: ${({ theme }) => theme.colors.neutral600};
+
+  &:has(img) {
+    border-style: solid;
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+`;
+
+const IconButtonSmall = styled.button`
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: ${({ theme }) => theme.colors.neutral500};
+
+  svg {
+    width: 10px;
+    height: 10px;
+  }
+  &:hover {
+    color: ${({ theme }) => theme.colors.danger600};
+  }
 `;
 
 const DateButton = styled.button`

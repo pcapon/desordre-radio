@@ -30,9 +30,15 @@ export function RadioPlayer() {
   // A playlist linked to a Strapi show brings that show's title and cover.
   const onAirShow = useOnAirShow(nowPlaying?.playlist)
   const showOnAir = isLive || !hasTrack
+  // The airing on air brings its own image, else the show cover.
+  const onAirImage = onAirShow?.airings?.find((a) => {
+    const now = Date.now()
+    return Date.parse(a.start) <= now && now < Date.parse(a.end)
+  })?.local?.image?.url
   const artworkUrl =
     (showOnAir &&
       ((nowPlaying?.isLive && nowPlaying.artworkUrl) ||
+        onAirImage ||
         onAirShow?.cover?.url ||
         nowPlaying?.artworkUrl)) ||
     track?.artworkUrl

@@ -17,6 +17,10 @@
  *   that window is over.
  * - Cleanup (nightly): files in `airings/` that no airing points to and no
  *   playlist holds (replaced or abandoned uploads) are deleted from AzuraCast.
+ * - Art: the queued file and each rediffusion get the airing's image (else
+ *   the show cover) as AzuraCast album art, i.e. now-playing `song.art`.
+ *   What was sent is remembered per media in Strapi's store, so it's only
+ *   uploaded again when the image changes.
  * - Preview: the admin asks `GET /azuracast/airing-audio/:id/preview` for a
  *   signed, expiring URL (an <audio> element can't send the admin token), and
  *   `GET /azuracast/airing-audio/:id/stream` relays the file from AzuraCast
@@ -24,6 +28,7 @@
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { openAsBlob } from 'node:fs';
+import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { unlink } from 'node:fs/promises';
 import type { Core } from '@strapi/strapi';
@@ -185,11 +190,12 @@ export async function syncShowMedia(strapi: Core.Strapi, show: ShowDoc): Promise
   const tags = airingTags(show.title, next);
   const queued = inPlaylist.find((m) => m.id === wanted);
   if (queued) {
-    // Already queued: follow a title edited since (shown by now-playing).
+    // Already queued: follow a title or image edited since (shown by now-playing).
     if (!sameTags(queued, tags)) {
       await azuracast.setMediaPlaylists(queued.id, [...otherPlaylists(queued), playlistId], tags);
       strapi.log.info(`azuracast: "${queued.path}" retagged "${tags.text}"`);
     }
+    await syncMediaArt(strapi, queued.id, show, next);
     return;
   }
 
@@ -200,6 +206,55 @@ export async function syncShowMedia(strapi: Core.Strapi, show: ShowDoc): Promise
   }
   await azuracast.setMediaPlaylists(media.id, [...otherPlaylists(media), playlistId], tags);
   strapi.log.info(`azuracast: "${media.path}" queued in the playlist of "${show.title}"`);
+  await syncMediaArt(strapi, media.id, show, next);
+}
+
+// ---- album art ----------------------------------------------------------------------
+
+type UploadFile = { id: number; url: string; name?: string; formats?: Record<string, { url: string }> | null };
+
+const artStore = (strapi: Core.Strapi) => strapi.store({ type: 'plugin', name: 'azuracast' });
+
+async function showCoverId(strapi: Core.Strapi, documentId: string): Promise<number | undefined> {
+  if (!documentId) return undefined;
+  const row = (await strapi.db.query(SHOW).findOne({ where: { documentId, publishedAt: null }, populate: ['cover'] })) as {
+    cover?: { id: number } | null;
+  } | null;
+  return row?.cover?.id;
+}
+
+/** The image file (a mid-size format when there is one) as a Blob. */
+async function readImage(strapi: Core.Strapi, file: UploadFile): Promise<{ blob: Blob; filename: string }> {
+  const url = file.formats?.medium?.url ?? file.formats?.small?.url ?? file.url;
+  const filename = url.split('/').pop()?.split('?')[0] || `art-${file.id}.jpg`;
+  if (/^https?:\/\//.test(url)) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url} → ${res.status}`);
+    return { blob: await res.blob(), filename };
+  }
+  return { blob: await openAsBlob(join(strapi.dirs.static.public, url)), filename };
+}
+
+/**
+ * Give an AzuraCast media the airing's image, else the show cover, as album
+ * art. Skipped when that image was already sent; never throws (art is cosmetic).
+ */
+async function syncMediaArt(strapi: Core.Strapi, mediaId: number, show: ShowDoc, airing: Airing): Promise<void> {
+  try {
+    const fileId = airing.image?.id ?? (await showCoverId(strapi, show.documentId));
+    if (!fileId) return;
+    const store = artStore(strapi);
+    const sent = ((await store.get({ key: 'mediaArt' })) ?? {}) as Record<string, number>;
+    if (sent[mediaId] === fileId) return;
+    const file = (await strapi.db.query('plugin::upload.file').findOne({ where: { id: fileId } })) as UploadFile | null;
+    if (!file) return;
+    const { blob, filename } = await readImage(strapi, file);
+    await azuracast.setMediaArt(mediaId, blob, filename);
+    await store.set({ key: 'mediaArt', value: { ...sent, [mediaId]: fileId } });
+    strapi.log.info(`azuracast: media ${mediaId} art set to "${file.name ?? filename}"`);
+  } catch (err) {
+    strapi.log.warn(`azuracast: could not set the art of media ${mediaId}: ${err}`);
+  }
 }
 
 function allShows(strapi: Core.Strapi): Promise<Array<ShowDoc>> {
@@ -232,7 +287,10 @@ async function addRediffs(strapi: Core.Strapi, shows: Array<ShowDoc>): Promise<v
   const playlistId = await rediffPlaylist(strapi);
   const added = new Set((await azuracast.playlistMedia(playlistId)).map((m) => m.id));
   for (const { show, airing, id } of ended) {
-    if (added.has(id)) continue;
+    if (added.has(id)) {
+      await syncMediaArt(strapi, id, show, airing);
+      continue;
+    }
     const media = await azuracast.getMedia(id);
     if (!media) continue;
     await azuracast.setMediaPlaylists(
@@ -242,6 +300,7 @@ async function addRediffs(strapi: Core.Strapi, shows: Array<ShowDoc>): Promise<v
     );
     added.add(id);
     strapi.log.info(`azuracast: "${media.path}" added to "${REDIFF_PLAYLIST}"`);
+    await syncMediaArt(strapi, media.id, show, airing);
   }
 }
 
@@ -284,6 +343,11 @@ export async function cleanupAiringMedia(strapi: Core.Strapi): Promise<void> {
     if (used.has(media.id) || media.playlists?.length || (media.uploaded_at ?? 0) > cutoff) continue;
     await azuracast.deleteMedia(media.id);
     strapi.log.info(`azuracast: deleted unused airing audio "${media.path}"`);
+    const sent = ((await artStore(strapi).get({ key: 'mediaArt' })) ?? {}) as Record<string, number>;
+    if (media.id in sent) {
+      delete sent[media.id];
+      await artStore(strapi).set({ key: 'mediaArt', value: sent });
+    }
   }
 }
 

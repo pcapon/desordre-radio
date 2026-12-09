@@ -206,3 +206,18 @@ export function streamMedia(id: number, range: string | undefined, signal: Abort
     signal,
   });
 }
+
+/** Set a media file's album art (now-playing `song.art`), as a one-chunk Flow upload. */
+export async function setMediaArt(id: number, image: Blob, filename: string): Promise<void> {
+  const form = new FormData();
+  form.set('flowIdentifier', `art-${id}-${Date.now()}`);
+  form.set('flowChunkNumber', '1');
+  form.set('flowTotalChunks', '1');
+  form.set('flowTotalSize', String(image.size));
+  form.set('flowCurrentChunkSize', String(image.size));
+  form.set('flowFilename', filename);
+  form.set('file_data', image, filename);
+  const res = await request<{ success?: boolean; message?: string }>('POST', `/art/${id}`, form, 60_000);
+  if (!res) throw new Error(`POST /art/${id} → 404`);
+  if (res.success === false) throw new Error(res.message || 'AzuraCast refused the image');
+}

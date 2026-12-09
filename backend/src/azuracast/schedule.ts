@@ -21,12 +21,23 @@
  */
 export type AiringMedia = { id: number; name: string; duration?: number };
 
+/** An image of the Strapi media library (upload file `id`, `url` as Strapi serves it). */
+export type AiringImage = { id: number; url: string; name?: string };
+
 /**
  * One airing, station-local. `end` < `start` means it ends the next day.
  * `title` (optional, e.g. "Capon invite Eendracht") names this airing on air
  * and on the site; without it, "Diffusion du <date>" is used on air.
+ * `image` (optional) replaces the show cover for this airing.
  */
-export type Airing = { date: string; start: string; end: string; title?: string; media?: AiringMedia };
+export type Airing = {
+  date: string;
+  start: string;
+  end: string;
+  title?: string;
+  image?: AiringImage;
+  media?: AiringMedia;
+};
 
 /** Longest airing title kept (AzuraCast's title tag is 255 characters). */
 export const AIRING_TITLE_MAX = 200;
@@ -120,6 +131,14 @@ function toMedia(raw: unknown): AiringMedia | undefined {
   return { id, name: String(m.name ?? ''), ...(duration > 0 ? { duration: Math.round(duration) } : {}) };
 }
 
+function toImage(raw: unknown): AiringImage | undefined {
+  const m = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const id = Number(m.id);
+  const url = typeof m.url === 'string' ? m.url : '';
+  if (!Number.isInteger(id) || id <= 0 || !url) return undefined;
+  return { id, url, ...(typeof m.name === 'string' && m.name ? { name: m.name } : {}) };
+}
+
 // ---- rules ------------------------------------------------------------------
 
 function matchesMonthly(rule: Rule, date: string): boolean {
@@ -181,12 +200,14 @@ export function toCalendar(raw: unknown): Calendar {
   const dates = (Array.isArray(obj.dates) ? obj.dates : [])
     .map((d: Record<string, unknown>): Airing => {
       const media = toMedia(d?.media);
+      const image = toImage(d?.image);
       const title = typeof d?.title === 'string' ? d.title.trim().replace(/\s+/g, ' ').slice(0, AIRING_TITLE_MAX) : '';
       return {
         date: String(d?.date ?? ''),
         start: hhmm(String(d?.start ?? '')),
         end: hhmm(String(d?.end ?? '')),
         ...(title ? { title } : {}),
+        ...(image ? { image } : {}),
         ...(media ? { media } : {}),
       };
     })
@@ -221,14 +242,16 @@ export function validateCalendar(calendar: Calendar): Array<string> {
 
 /**
  * `dates` with `added` merged in, sorted. An added airing replaces the one on
- * the same day (new times) but keeps its title and audio unless it brings its own.
+ * the same day (new times) but keeps its title, image and audio unless it brings its own.
  */
 export function mergeDates(dates: Array<Airing>, added: Array<Airing>): Array<Airing> {
   const existing = new Map(dates.map((a) => [a.date, a]));
   const merged = added.map((a) => {
-    const title = a.title ?? existing.get(a.date)?.title;
-    const media = a.media ?? existing.get(a.date)?.media;
-    return { ...a, ...(title ? { title } : {}), ...(media ? { media } : {}) };
+    const old = existing.get(a.date);
+    const title = a.title ?? old?.title;
+    const image = a.image ?? old?.image;
+    const media = a.media ?? old?.media;
+    return { ...a, ...(title ? { title } : {}), ...(image ? { image } : {}), ...(media ? { media } : {}) };
   });
   const replaced = new Set(added.map((a) => a.date));
   return [...dates.filter((a) => !replaced.has(a.date)), ...merged].sort(byDate);
@@ -342,7 +365,13 @@ function wallToIso(date: string, time: string, timeZone: string): string {
 /** Real start/end instants (ISO, UTC) of an airing in the station's time zone, plus the airing itself (without its audio). */
 export function toInstants(a: Airing, timeZone: string): { start: string; end: string; local: Airing } {
   const endDate = a.end <= a.start ? addDays(a.date, 1) : a.date;
-  const local = { date: a.date, start: a.start, end: a.end, ...(a.title ? { title: a.title } : {}) };
+  const local = {
+    date: a.date,
+    start: a.start,
+    end: a.end,
+    ...(a.title ? { title: a.title } : {}),
+    ...(a.image ? { image: a.image } : {}),
+  };
   return { start: wallToIso(a.date, a.start, timeZone), end: wallToIso(endDate, a.end, timeZone), local };
 }
 

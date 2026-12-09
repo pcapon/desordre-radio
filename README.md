@@ -42,13 +42,24 @@ DNS: point `SITE_DOMAIN`, `CMS_DOMAIN` and `RADIO_DOMAIN` at the server.
 **8443**, so Caddy can own 80/443:
 ```bash
 sudo mkdir -p /var/azuracast && cd /var/azuracast
-sudo curl -fsSL https://raw.githubusercontent.com/AzuraCast/AzuraCast/main/docker.sh > docker.sh
+sudo curl -fsSL https://raw.githubusercontent.com/AzuraCast/AzuraCast/main/docker.sh -o docker.sh
 sudo chmod a+x docker.sh
 sudo ./docker.sh install        # answer "yes" to customize ports: HTTP 8080, HTTPS 8443
 ```
 If you missed the prompt, set `AZURACAST_HTTP_PORT=8080` and
 `AZURACAST_HTTPS_PORT=8443` in `/var/azuracast/.env`, then
 `docker compose down && docker compose up -d` in that folder.
+
+Before (or right after) installing, as root:
+- `echo '{ "userland-proxy": false }' > /etc/docker/daemon.json && systemctl restart docker`:
+  otherwise Docker starts one `docker-proxy` process per published port.
+- Add swap (e.g. 4 GB `/swapfile`) so a memory spike can't freeze the box.
+- Check `AZURACAST_STATION_PORTS` in `/var/azuracast/.env`: one station only
+  needs `8000,8005,8006`. The installer once wrote a range starting at port
+  0 (~2,500 ports, incl. 80): the server ran out of memory and Docker took
+  minutes to start. If so, set it to `8000,8005,8006`, keep only those
+  numeric lines under `ports:` in `docker-compose.yml`, then
+  `docker compose up -d --force-recreate`.
 
 **2. Start the site stack:**
 ```bash
@@ -111,8 +122,9 @@ and Strapi owns the link.
   the music rotation by playlist **weight** in AzuraCast (or disable the
   music playlist for rediffusions only). Tagged "<Show> - <airing title>"
   for now-playing: the title typed on the row in *Upcoming airings*, else
-  "Diffusion du <date>"; set it before the airing starts (the track on air
-  keeps its metadata). To drop one, remove it from the playlist in AzuraCast
+  "Diffusion du <date>". The row's image (media library) replaces the show
+  cover in the player and as the file's art in AzuraCast; without one, the
+  show cover is used. To drop one, remove it from the playlist in AzuraCast
   (more than 24 h after its airing, else it is re-added). Aired files are
   kept; only replaced or abandoned uploads are deleted (nightly).
 - While a show's slot is on air, Strapi creates a **draft replay** for it

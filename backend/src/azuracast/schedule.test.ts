@@ -189,3 +189,16 @@ test('airing titles: cleaned, kept across merges, exposed in local', () => {
     title: 'Capon invite Eendracht',
   });
 });
+
+test('airing images: validated, kept across merges, exposed in local', () => {
+  const cal = toCalendar({
+    dates: [
+      { date: '2026-12-10', start: '20:00', end: '22:00', image: { id: 7, url: '/uploads/eendracht.jpg', name: 'eendracht.jpg', extra: 1 } },
+      { date: '2026-12-17', start: '20:00', end: '22:00', image: { id: 'x', url: '' } },
+    ],
+  });
+  assert.deepEqual(cal.dates[0].image, { id: 7, url: '/uploads/eendracht.jpg', name: 'eendracht.jpg' });
+  assert.equal('image' in cal.dates[1], false);
+  assert.deepEqual(mergeDates(cal.dates, [{ date: '2026-12-10', start: '21:00', end: '23:00' }])[0].image?.id, 7);
+  assert.equal(toInstants(cal.dates[0], 'Europe/Paris').local.image?.url, '/uploads/eendracht.jpg');
+});

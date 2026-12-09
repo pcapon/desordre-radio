@@ -88,7 +88,7 @@ configured in the AzuraCast UI.
   periodic reconcile on purpose. Playlists are never deleted from Strapi.
 - **Schedule** (Strapi owns it; AzuraCast's Schedule tab is overwritten):
   Show has one JSON custom field `schedule` (`global::airing-calendar`):
-  `{dates: [{date, start, end, title?, media?}], rules: [...]}`. `dates` (one airing per day,
+  `{dates: [{date, start, end, title?, image?, media?}], rules: [...]}`. `dates` (one airing per day,
   station-local "YYYY-MM-DD"/"HH:MM", end < start = ends next day) is the
   source of truth. `rules` are the patterns the editor applied (`weekly` on
   `days`, `monthly` on `days` × `weeks` × every N months, each over
@@ -141,8 +141,16 @@ configured in the AzuraCast UI.
   `artist = show title`, `title` = the airing's `title` (editable per row in
   *Upcoming airings*) or `"Diffusion du <date>"`, plus `text` (AzuraCast
   only rebuilds its song ID from `text`). A queued file is retagged when the
-  title changes, but the track on air keeps the metadata it started with.
+  title changes (AzuraCast's now-playing follows within a minute or two; the
+  in-stream ICY metadata keeps what the track started with).
   The player hides its playlist/show label when it equals `artist`.
+  A date's optional `image` (`{id, url, name}`, a Strapi media-library file
+  picked with the upload plugin's `media-library` dialog) replaces the show
+  cover: the player reads it from the on-air show's `airings[].local.image`
+  (`RadioPlayer.tsx`), and `syncMediaArt` uploads it (else the show cover) as
+  AzuraCast album art of the queued file and of each rediffusion (`POST
+  /art/<media>`, Flow upload). What was sent is kept per media in the Strapi
+  store (`plugin_azuracast_mediaArt`), so it is only re-sent on change.
   Nightly (`30 4 * * *`) `cleanupAiringMedia` deletes `airings/` files that
   no airing (past or upcoming) points to and no playlist holds, uploaded
   > 24 h ago (replaced or abandoned uploads; a not-yet-saved one survives). The public Show API strips `media`
