@@ -15,6 +15,8 @@ services:
     profiles: ['prod']
 
   strapi:
+    # Build locally, never pull the production image from GHCR.
+    pull_policy: build
     environment:
       NODE_ENV: development
       PUBLIC_URL: http://localhost:1337

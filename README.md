@@ -145,8 +145,31 @@ own ports (8080/8443, 8000+ for direct Icecast, 2022 SFTP). Docker bypasses
 ### Updates & backups
 - AzuraCast: `cd /var/azuracast && sudo ./docker.sh update`; backups are in
   *Administration → Backups* (schedule them there).
-- Site: `git pull && docker compose up -d --build`. Back up the `strapi_data`
-  (SQLite file) and `strapi_uploads` Docker volumes.
+- Site: deployed automatically on push to `main` (below). Back up the
+  `strapi_data` (SQLite file) and `strapi_uploads` Docker volumes.
+
+### Auto deploy (push to `main`)
+`.github/workflows/deploy.yml`: tests → builds the `frontend` and `strapi`
+images on GitHub (tagged `latest` + commit SHA, pushed to GHCR) → SSH to the
+VPS → `deploy.sh <sha>`, which `git pull`s, pulls the images and replaces only
+what changed: Strapi restarts (a few seconds, Caddy holds requests with
+`lb_try_duration`), the frontend is swapped with no downtime by
+[`docker rollout`](https://github.com/wowu/docker-rollout) (waits for its
+healthcheck), Caddy is recreated only if the `Caddyfile` changed. AzuraCast
+is never touched, so the stream never cuts. The VPS never builds.
+
+Rollback: `ssh` in, `cd ~/desordre-radio && ./deploy.sh <older-sha>`.
+
+One-time setup:
+- GitHub → *Settings → Secrets and variables → Actions*: variables
+  `CMS_DOMAIN`, `RADIO_DOMAIN`, `AZURACAST_STATION`; secrets `DEPLOY_HOST`,
+  `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key of a key pair used only by
+  CI), `DEPLOY_KNOWN_HOSTS` (`ssh-keyscan <host>`).
+- VPS: the CI public key in `~/.ssh/authorized_keys`, restricted to deploys:
+  `command="cd ~/desordre-radio && ./deploy.sh ${SSH_ORIGINAL_COMMAND##* }",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA…`
+- VPS: the repo cloned in `~/desordre-radio` (read-only deploy key if
+  private) with its `.env`; `docker login ghcr.io` with a token that has
+  `read:packages`; the rollout plugin in `~/.docker/cli-plugins/docker-rollout`.
 
 ## Documentation
 - **[AGENTS.md](./AGENTS.md)**: architecture, decisions and gotchas.

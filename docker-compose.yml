@@ -10,6 +10,8 @@
 # AzuraCast, installed separately on the same host with its official installer
 # on HTTP port 8080 — see README.md. Caddy proxies RADIO_DOMAIN to it.
 # Copy .env.example → .env and fill the secrets before `docker compose up`.
+# In production the strapi/frontend images come from GHCR (built by
+# .github/workflows/deploy.yml, rolled out by deploy.sh); `build` is for local use.
 # =============================================================================
 
 services:
@@ -35,6 +37,8 @@ services:
       - caddy_config:/config
 
   strapi:
+    # Built by GitHub Actions (deploy.yml); `build` stays for local builds.
+    image: ghcr.io/pcapon/desordre-radio-strapi:${IMAGE_TAG:-latest}
     build: ./backend
     restart: unless-stopped
     environment:
@@ -73,6 +77,7 @@ services:
       start_period: 60s
 
   frontend:
+    image: ghcr.io/pcapon/desordre-radio-frontend:${IMAGE_TAG:-latest}
     build:
       context: ./frontend
       # Vite inlines VITE_* at build time → pass the public URLs as build args.
@@ -85,6 +90,17 @@ services:
     environment:
       TZ: ${TZ:-Europe/Paris}
       PORT: 3000
+    # deploy.sh's `docker rollout` waits for this before removing the old container.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - '-e'
+        - "fetch('http://localhost:3000/en').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
 
 volumes:
   strapi_data:

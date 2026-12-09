@@ -283,6 +283,13 @@ on ports 8080/8443, then `docker compose up -d --build`, then AzuraCast settings
 - **Player audio element lives in `PlayerProvider`** (above the router Outlet)
   so playback survives route changes — this is what keeps it docked everywhere.
 - **Nitro node-server** for the frontend (canonical TanStack Start deploy).
+- **Deploy = push to `main`.** GitHub Actions (`.github/workflows/deploy.yml`)
+  builds the images (GHCR, `latest` + SHA) so the VPS never builds (CPU stays
+  for Liquidsoap); `deploy.sh` on the VPS replaces only changed services:
+  frontend via `docker rollout` (zero downtime, needs its healthcheck and no
+  `container_name`/published ports), Strapi by restart (one instance only:
+  crons + SQLite), Caddy holds requests meanwhile (`lb_try_duration`).
+  Image names are duplicated in `docker-compose.yml` and `deploy.sh`.
 - **CSS: Tailwind utilities + co-located CSS Modules, no SCSS.** Each
   component owns a `Component.module.css` next to it (camelCase class names,
   native nesting). `src/styles.css` holds only global things: Tailwind setup,

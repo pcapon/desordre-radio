@@ -1,0 +1,102 @@
+# Push to main → test → build images on GitHub → push to GHCR → deploy on the VPS.
+# The VPS never builds: it pulls the images and runs deploy.sh (see README "Auto deploy").
+#
+# Repository settings needed (Settings → Secrets and variables → Actions):
+#   variables: CMS_DOMAIN, RADIO_DOMAIN, AZURACAST_STATION   (baked into the frontend bundle)
+#   secrets:   DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS
+name: Deploy
+
+# main: test + build + deploy. dev: tests only (no deploy).
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits instead of cancelling a deploy mid-way.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Frontend tests
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test
+      # Pure TS tests (node:test), no dependencies to install.
+      - name: Backend tests
+        working-directory: backend
+        run: npm test
+
+  build:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: frontend
+            context: frontend
+          - name: strapi
+            context: backend
+    steps:
+      - name: Check repository variables
+        if: vars.CMS_DOMAIN == '' || vars.RADIO_DOMAIN == '' || vars.AZURACAST_STATION == ''
+        run: |
+          echo "::error::Set CMS_DOMAIN, RADIO_DOMAIN and AZURACAST_STATION in Settings → Secrets and variables → Actions → Variables"
+          exit 1
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}-${{ matrix.name }}:latest
+            ghcr.io/${{ github.repository }}-${{ matrix.name }}:${{ github.sha }}
+          # Vite inlines these at build time (ignored by the Strapi image).
+          build-args: |
+            VITE_STRAPI_URL=https://${{ vars.CMS_DOMAIN }}
+            VITE_AZURACAST_URL=https://${{ vars.RADIO_DOMAIN }}
+            VITE_AZURACAST_STATION=${{ vars.AZURACAST_STATION }}
+          # Unchanged layers come from cache, so an untouched service keeps the
+          # same image and deploy.sh leaves its container running.
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run deploy.sh on the VPS
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            "cd ~/desordre-radio && ./deploy.sh ${{ github.sha }}"
