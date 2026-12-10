@@ -73,7 +73,7 @@ function ReplayPage() {
   return (
     <main className="page-wrap pb-16 pt-10 sm:pt-16">
       <header className="mb-10 grid gap-6 lg:grid-cols-[1fr_minmax(0,28rem)] lg:items-end">
-        <h1 className="section-title text-[clamp(4rem,14vw,12rem)]">Replay</h1>
+        <h1 className="section-title">Replay</h1>
         <p className="m-0 text-lg leading-snug text-[var(--fg-soft)]">
           {m.replay_intro()}
         </p>

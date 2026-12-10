@@ -9,7 +9,6 @@ export default function Footer() {
     <footer className={styles.footer}>
       <div className={`page-wrap ${styles.grid}`}>
         <nav className={styles.col} aria-label={m.footer_nav_label()}>
-          <span className="eyebrow mb-2">{m.footer_listen()}</span>
           <Link to="/">{m.footer_live()}</Link>
           <Link to="/emissions">{m.footer_shows()}</Link>
           <Link to="/replays">{m.footer_replay()}</Link>
@@ -17,7 +16,6 @@ export default function Footer() {
           <Link to="/about">{m.nav_about()}</Link>
         </nav>
         <div>
-          <span className="eyebrow mb-4">{m.footer_station()}</span>
           <p className={styles.statement}>
             {m.footer_statement()}
           </p>

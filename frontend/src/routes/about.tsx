@@ -13,11 +13,10 @@ function About() {
   return (
     <main className="page-wrap pb-12 pt-10 sm:pt-16">
       <section>
-        <p className="eyebrow mb-3">{m.about_eyebrow()}</p>
-        <h1 className="section-title mb-12 text-[clamp(3.5rem,12vw,10rem)]">
+        <h1 className="section-title mb-12">
           Désordre Radio
         </h1>
-        <div className="prose-editorial read-measure ml-0">
+        <div className="prose-editorial read-measure">
           <p className="text-2xl leading-snug">
             {m.about_lead()}
           </p>

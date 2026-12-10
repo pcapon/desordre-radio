@@ -1,0 +1,210 @@
+# Désordre Radio: design
+
+Tokens live in `frontend/src/styles.css`, component styles in the
+`*.module.css` next to each component, logo files in `frontend/public/brand/`.
+If this file and the code disagree, the code is right: fix this file.
+
+## Idea
+
+The name means "disorder". Type and layout are calm; a few elements are
+knocked out of register: the wordmark's letters split into colour layers,
+covers are cut into offset strips with an RGB split. Hover puts them back in
+line.
+
+Rules that follow from it:
+- One brand colour, signal orange `#f9461c`: the page background by day, the
+  only accent at night.
+- `--radius: 0`. Exceptions: inline `code` (4px), round status dots.
+- Controls have no fill and no border: uppercase text + icon, hover changes
+  the colour.
+- Sections and rows are separated by `1px dashed var(--line)`.
+- No glass, gradients on surfaces, emoji or decorative icons.
+- Disorder shows up on entrance or hover, settles fast, and has a
+  `prefers-reduced-motion` fallback.
+
+## Logo
+
+| Mark | Files (`public/brand/`) | Ratio | Use |
+|---|---|---|---|
+| Wordmark "désordre" | `desordre-*.svg` | ≈ 4.34 : 1 | Wide spaces |
+| Letter "d" | `d-*.svg` | ≈ 0.76 : 1 | Small sizes, stickers, avatars |
+| "d" icon | `d-icon-*.svg` | 1 : 1 | App and social avatars |
+| "d" tile | `d-icon-tile-*.svg` | 1 : 1 | Favicon, platform icons |
+
+Each SVG has `role="img"`, `aria-label="Désordre"` and a `<title>`.
+
+On the site the logo is live text, not an SVG: `LogoMark` in `Wordmark.tsx`
+("désordre" in Geist 500 with split letters + "radio" in Anybody). The home
+hero uses the same letters at full width (`Wordmark`).
+
+Construction: four copies of the letters offset horizontally, bottom to top
+split-c, split-b, split-a, letter. The CSS version uses three `text-shadow`s
+at 1×, 2×, 3× `--sx`.
+
+| Variant | Background | split-c | split-b | split-a | Letter |
+|---|---|---|---|---|---|
+| `orange` | `#f9461c` | `#a51c00` | `#ffb39f` | `#ffffff` | `#c9310d` |
+| `dark` | none | `#4a0c00` | `#a51c00` | `#f9461c` | `#f1eee9` |
+| `light` | none | `#fdd3c7` | `#fb9a80` | `#f9461c` | `#1a0904` |
+| `mono-black` / `mono-white` | none | | | | one colour, layers merged into one outline |
+| `tile-orange` / `tile-dark` | `#f9461c` / `#0e0e0e` | as `orange` / `dark` | | | |
+| `tile-mono-orange` | `#f9461c` | | | | `#000000` (favicon) |
+
+- Pick the variant from the background: orange → `orange`, dark → `dark`,
+  cream/white → `light`, photo or one ink → `mono-*`.
+- Don't recolour layers or respace letters.
+- Under ~24px tall, use the "d", not the wordmark.
+- Lowercase "désordre" in the mark; "Désordre Radio" in running text.
+- `favicon.svg` (black "d" on orange), `favicon.ico`, `apple-touch-icon.png`,
+  `logo192/512.png`; `manifest.json` theme and background `#f9461c`.
+
+## Colour
+
+Semantic tokens (`:root`, night under `[data-theme="dark"]` and
+`prefers-color-scheme`):
+
+| Token | Day | Night | Use |
+|---|---|---|---|
+| `--bg` | `#f9461c` | `#0e0e0e` | Page |
+| `--fg` | `#1a0904` | `#f1eee9` | Text, icons |
+| `--fg-soft` | `#6b1806` | `#8f8a84` | Secondary text, labels, inactive nav |
+| `--hi` | `#ffffff` | `#f9461c` | Hover, active, live |
+| `--tone` / `--wm` | `#c9310d` | `#f1eee9` | Wordmark |
+| `--line` | `--fg` at 22% | same | Hairlines, input underlines |
+| `--frame*` | cream / ink / oxblood | `#181818` / cream / ash | Footer |
+| `--dock*` | cream / ink / oxblood | orange / ink / oxblood | Player |
+| `--dock-live` | `#ff3b2f` | `#ffffff` | Live dot in the player |
+| `--split-a/b/c` | white / peach / deep red | orange / deep red / burnt | Split layers |
+| `--live` | `#ff3b2f` | same | On air |
+
+The player is always in the other colour of the page: cream by day, orange
+at night.
+
+- Components use tokens, never hex (hex only in `styles.css`, plus `#0e0e0e`
+  as the image placeholder).
+- `--hi` marks state (hover, active, live), not decoration.
+- `--ink`, `--sea-ink`, `--lagoon`, `--paper`… are leftovers from the blog
+  starter: don't use them.
+- Theme: `auto` / `light` (Jour) / `dark` (Nuit), in `localStorage.theme`,
+  applied as `data-theme` on `<html>`.
+
+## Type
+
+Google Fonts, loaded in `styles.css`.
+
+| Family | Variable | Use |
+|---|---|---|
+| Anybody (variable) | `--font-display` | Titles, footer statement, "radio" |
+| Geist 500 | (direct) | Wordmark letters only |
+| Schibsted Grotesk | `--font-sans` | Body, nav, buttons, dates and times |
+| system monospace | `--font-mono` | Real code only |
+
+| Style | Size | Weight | Tracking | Leading |
+|---|---|---|---|---|
+| `.section-title` | `clamp(2.5rem, 6vw, 5.5rem)` | 500 | 0 | 0.9 |
+| Card / list title | `clamp(1.4rem, 2.6vw, 2.4rem)` | 500 | 0 | 1.02 |
+| Prose h2 / h3 | 2rem / 1.4rem | 500 | 0 | 1.05 |
+| Prose body | 1.075rem | 400 | 0 | 1.7 |
+| Nav, buttons | 0.9–1.05rem | 500 | +0.04em, uppercase | 1 |
+| `.eyebrow` | 0.72rem | 500 | +0.04em, uppercase | |
+| Dates, times, durations | 0.75–0.9rem | 400 | 0, `tabular-nums` | |
+
+- No negative letter-spacing, except the wordmark/logo (−0.075em, the hero
+  size calc depends on it).
+- Display type is large with tight leading; labels are small, uppercase
+  (+0.04em), `--fg-soft`.
+- Use an `.eyebrow` only when it says something the title doesn't (a
+  category, an air time, "Erreur 404"), not as a page-type label.
+- Dates, times and durations use the body font with `tabular-nums`; no
+  monospace outside real code.
+- Long text: `.prose-editorial` inside `.read-measure` (720px).
+
+## Layout
+
+- `styles.css` layers: element defaults in `@layer base`, shared classes
+  (`.section-title`, `.eyebrow`, `.prose-editorial`…) in `@layer components`,
+  so a Tailwind utility on the same element always wins. CSS modules are
+  unlayered and win over all of them.
+
+- `.page-wrap`: `min(1600px, 100% − 2rem)`, `− 3rem` from 768px.
+- Header: sticky, solid `--bg`, `--header-height` 4rem.
+- Player: floating card, `--player-card` 84px (68px ≤ 860px); the body
+  reserves `--player-height` at the bottom.
+- Breakpoints: 640, 768, 860 (player compacts), 900 (footer columns), 1100
+  (burger below), 1101–1360 (clock and status hidden).
+- Every image is square (1:1): cards, covers, the replay hover preview,
+  images inside articles. The article cover is capped at 720px wide.
+- Replay row: `9rem 1fr 5rem` (date / title / duration).
+
+## Components
+
+- **Header**: uppercase links in `--fg-soft`; the active one gets a `●` in
+  `--hi` hung to its left (the word doesn't move). Right side: clock,
+  listening status, theme, language, socials. Burger under 1100px.
+- **Player**: play/pause, cover + title, spectrum (live) or seek bar
+  (replay), LIVE badge, volume fader on hover. Under 860px: no meter, seek or
+  fader; a 2px progress line for replays.
+- **Sliders**: 2px track, square 10px thumb.
+- **Buttons** (`.demo-button`): text + icon, `--hi` on hover, 35% when
+  disabled. Icon buttons have a 44px hit area.
+- **Show / article card**: whole card is the link, square `SlicedImage`,
+  Anybody title.
+- **Replay list**: dashed rows, date and time, show name, large title that turns
+  `--hi` on hover; on desktop the cover follows the cursor.
+- **Inputs**: underline only.
+- **Footer**: `--frame` colours, statement, link columns, dashed base row.
+- Icons: lucide-react only, `currentColor`. `●` (U+25CF) marks
+  active / current / live.
+
+## Images (`SlicedImage`)
+
+All covers go through `SlicedImage`: N vertical strips (5, or 4 in lists)
+offset by `[-11, 7, -4, 12, -8, 3, -13, 9]%`, rotated by `seed`, each with an
+RGB-split overlay (`#chromatic-aberration`) and a 1px seam. Images are zoomed
+×1.34 so offsets never show an edge.
+
+- `mode="hover"`: whole picture on desktop, sliced while its `.slice-host`
+  parent is hovered (with slight parallax). Starts sliced and realigns when
+  scrolled into the middle of the viewport (all devices).
+- `mode="intro"`: settles once on mount.
+
+## Motion
+
+- Easing: `cubic-bezier(0.16, 1, 0.3, 1)` for movement; `180ms ease` for
+  colour and opacity.
+- Durations: 180ms colour, 250ms small moves, 400–600ms titles and
+  realignment, 700–900ms entrances.
+- Entrances use `animation-fill-mode: backwards` so they never override
+  `:hover` afterwards.
+- Every animation has a `prefers-reduced-motion: reduce` branch (no
+  movement, a fade at most).
+- Loops only show state: the spectrum and the live dot run only while the
+  live stream plays.
+
+## Accessibility
+
+- Focus: `outline: 2px solid var(--fg)`, offset 3px.
+- Decorative letters are `aria-hidden`; `SlicedImage` is `role="img"`.
+- By day `--fg-soft` (3.37:1) and `--hi` (3.55:1) on orange only pass for
+  large text: use them for labels, large type and states, not small body
+  text. Everything else passes AA.
+
+## Deslop audit
+
+`frontend` is checked with the [ai-deslop](https://github.com/elmir-mammadli/ai-deslop)
+audit script (`python3 audit.py src messages`); it must report `fix: 0`.
+Deliberate exceptions carry a `/* deslop-keep: reason */` comment: uppercase
+labels, the Geist logo face and its tracking, the round live dot, monospace
+for real code, the player clock format.
+
+## Copy
+
+- French first, English under `/en/`. Short and plain, radio words:
+  "Direct", "En écoute", "Hors fréquence" (404).
+- Say what a thing is or does. No feature pitch, no "discover", "explore",
+  "experience", no invented numbers.
+- Don't describe the player in every intro: it's explained once, on
+  À propos.
+- Statement: "Électronique, expérimental. Un flux continu, 24 h/24, sans
+  ordre de passage." Tagline: "Webradio indépendante".
+- Never use the word "techno" in site copy.

@@ -51,7 +51,7 @@ function BlogPage() {
   return (
     <main className="page-wrap pb-16 pt-10 sm:pt-16">
       <header className="mb-10 grid gap-6 lg:grid-cols-[1fr_minmax(0,28rem)] lg:items-end">
-        <h1 className="section-title text-[clamp(4rem,14vw,12rem)]">Blog</h1>
+        <h1 className="section-title">Blog</h1>
         <p className="m-0 text-lg leading-snug text-[var(--fg-soft)]">
           {m.blog_intro()}
         </p>

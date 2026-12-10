@@ -6,7 +6,7 @@ export function NotFound() {
     <main className="page-wrap py-16">
       <section>
         <p className="eyebrow mb-2">{m.not_found_eyebrow()}</p>
-        <h1 className="section-title mb-6 text-[clamp(3.5rem,12vw,10rem)]">
+        <h1 className="section-title mb-6">
           {m.not_found_title()}
         </h1>
         <p className="mb-8 text-lg text-[var(--ink-soft)]">

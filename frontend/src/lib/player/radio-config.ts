@@ -40,7 +40,9 @@ export function formatTime(seconds: number): string {
   const h = Math.floor(total / 3600)
   const m = Math.floor((total % 3600) / 60)
   const s = total % 60
+  /* deslop-keep: clock format (m:ss), not a counter */
   const mm = h > 0 ? String(m).padStart(2, '0') : String(m)
+  /* deslop-keep: clock format */
   const ss = String(s).padStart(2, '0')
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
 }

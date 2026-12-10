@@ -28,8 +28,7 @@
 
 .date,
 .duration {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--fg-soft);
 }
 
@@ -48,8 +47,8 @@
   margin-bottom: 0.3rem;
   font-size: 0.72rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em; /* deslop-keep: opens up the caps */
+  text-transform: uppercase; /* deslop-keep: brand, short labels in caps */
   color: var(--fg-soft);
 }
 
@@ -58,7 +57,6 @@
   display: block;
   font-size: clamp(1.4rem, 2.6vw, 2.4rem);
   font-weight: 500;
-  letter-spacing: -0.045em;
   line-height: 1.02;
   transition: color 180ms ease, transform 400ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -79,7 +77,7 @@
   left: 0;
   z-index: 40;
   width: 17rem;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1;
   pointer-events: none;
   opacity: 0;
   transform: translate3d(var(--x, 0), var(--y, 0), 0);

@@ -15,7 +15,7 @@ export function Media({ file }: Readonly<IMedia>) {
       <StrapiImage
         src={file.url}
         alt={file.alternativeText || ''}
-        className="w-full"
+        className="aspect-square w-full"
       />
       {file.alternativeText && (
         <figcaption className="demo-muted mt-2 text-center text-sm">

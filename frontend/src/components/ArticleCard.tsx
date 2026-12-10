@@ -27,10 +27,10 @@ export function ArticleCard({
           className="h-full w-full"
         />
       </div>
-      {article.category?.name && (
-        <p className="eyebrow mt-4 mb-0">{article.category.name}</p>
-      )}
       <h3 className={cardStyles.title}>{article.title}</h3>
+      {article.category?.name && (
+        <p className="eyebrow mb-2">{article.category.name}</p>
+      )}
       {article.description && (
         <p className="line-clamp-3 text-[0.95rem] leading-relaxed text-[var(--fg-soft)]">
           {article.description}

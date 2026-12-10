@@ -95,7 +95,6 @@ function ShowDetail() {
         </div>
 
         <div className="min-w-0">
-          <p className="eyebrow mb-3">{m.show_eyebrow()}</p>
           <h1 className="display-title mb-6 text-[clamp(2.6rem,5.5vw,5rem)]">
             {show.title}
           </h1>
@@ -124,7 +123,7 @@ function ShowDetail() {
           )}
 
           {show.description && (
-            <p className="mb-10 max-w-[52ch] text-xl leading-snug tracking-[-0.02em]">
+            <p className="mb-10 max-w-[52ch] text-xl leading-snug">
               {show.description}
             </p>
           )}

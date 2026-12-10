@@ -108,13 +108,13 @@ function ReplayDetail() {
           </div>
 
           {replay.description && (
-            <p className="mb-8 max-w-[52ch] text-xl leading-snug tracking-[-0.02em]">
+            <p className="mb-8 max-w-[52ch] text-xl leading-snug">
               {replay.description}
             </p>
           )}
 
           {replay.blocks && replay.blocks.length > 0 && (
-            <div className="prose-editorial read-measure ml-0">
+            <div className="prose-editorial read-measure">
               <BlockRenderer blocks={replay.blocks} />
             </div>
           )}

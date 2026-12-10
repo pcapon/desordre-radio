@@ -8,7 +8,6 @@
   font: inherit;
   font-size: clamp(1.4rem, 2.6vw, 2rem);
   font-weight: 450;
-  letter-spacing: -0.03em;
   outline: none;
 
   &::placeholder {

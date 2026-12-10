@@ -1,10 +1,12 @@
-@import url("https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Geist:wght@300..700&family=Martian+Mono:wdth,wght@75..112.5,300..700&family=Schibsted+Grotesk:wght@400..700&display=swap");
+/* deslop-keep: Geist is only the logo face (Wordmark.module.css) */
+@import url("https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Geist:wght@300..700&family=Schibsted+Grotesk:wght@400..700&display=swap");
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
 @theme {
   --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Martian Mono", ui-monospace, monospace;
+  /* deslop-keep: real code only (`code`, markdown) */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* ------------------------------------------------------------------ */
@@ -108,73 +110,77 @@
   }
 }
 
-* {
-  box-sizing: border-box;
-}
+/* Element defaults. Layered so component classes and Tailwind utilities
+   override them (order: base < components < utilities; CSS modules are
+   unlayered and win over all three). */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html,
-body,
-#app {
-  min-height: 100%;
-}
+  html,
+  body,
+  #app {
+    min-height: 100%;
+  }
 
-/* Keep anything scrolled or focused into view clear of the sticky header
-   and the fixed player dock. */
-html {
-  scroll-padding-top: var(--header-height);
-  scroll-padding-bottom: calc(var(--player-height) + 1rem);
-}
+  /* Keep anything scrolled or focused into view clear of the sticky header
+     and the fixed player dock. */
+  html {
+    scroll-padding-top: var(--header-height);
+    scroll-padding-bottom: calc(var(--player-height) + 1rem);
+  }
 
-body {
-  margin: 0;
-  color: var(--fg);
-  background: var(--bg);
-  font-family: var(--font-sans);
-  letter-spacing: -0.01em;
-  overflow-x: hidden;
-  padding-bottom: calc(var(--player-height) + env(safe-area-inset-bottom, 0px));
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  body {
+    margin: 0;
+    color: var(--fg);
+    background: var(--bg);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    padding-bottom: calc(var(--player-height) + env(safe-area-inset-bottom, 0px));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-::selection {
-  background: var(--fg);
-  color: var(--bg);
-}
+  ::selection {
+    background: var(--fg);
+    color: var(--bg);
+  }
 
-a {
-  color: var(--fg);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
+  a {
+    color: var(--fg);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
 
-a:hover {
-  color: var(--hi);
-}
+  a:hover {
+    color: var(--hi);
+  }
 
-:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 3px;
-}
+  :focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 3px;
+  }
 
-code {
-  font-family: var(--font-mono);
-  font-size: 0.85em;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 1px 5px;
-}
+  code {
+    font-family: var(--font-mono); /* deslop-keep: real code */
+    font-size: 0.85em;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
 
-pre code {
-  border: 0;
-  padding: 0;
-  font-size: inherit;
-}
+  pre code {
+    border: 0;
+    padding: 0;
+    font-size: inherit;
+  }
 
-button,
-a {
-  transition: background-color 180ms ease, color 180ms ease,
-    border-color 180ms ease, opacity 180ms ease;
+  button,
+  a {
+    transition: background-color 180ms ease, color 180ms ease,
+      border-color 180ms ease, opacity 180ms ease;
+  }
 }
 
 .page-wrap {
@@ -195,182 +201,191 @@ a {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Type primitives                                                     */
-/* ------------------------------------------------------------------ */
+/* Shared classes, layered so a utility on the same element wins
+   (`section-title mb-12` really gets its margin). */
+@layer components {
+  /* ------------------------------------------------------------------ */
+  /* Type primitives                                                     */
+  /* ------------------------------------------------------------------ */
 
-.display-title {
-  font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 0.95;
-}
+  .display-title {
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 0.95;
+  }
 
-/* Small uppercase labels, used as column heads. */
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--fg-soft);
-}
+  /* Small uppercase labels, used as column heads. */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.04em; /* deslop-keep: opens up the caps */
+    text-transform: uppercase; /* deslop-keep: brand, short labels in caps */
+    color: var(--fg-soft);
+  }
 
-.section-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px dashed var(--line);
-}
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px dashed var(--line);
+  }
 
-.section-title {
-  font-family: var(--font-display);
-  margin: 0;
-  font-size: clamp(2.5rem, 6vw, 5.5rem);
-  font-weight: 500;
-  letter-spacing: -0.05em;
-  line-height: 0.9;
-  color: var(--fg);
-}
+  .section-title {
+    font-family: var(--font-display);
+    margin: 0;
+    font-size: clamp(2.5rem, 6vw, 5.5rem);
+    font-weight: 500;
+    line-height: 0.9;
+    color: var(--fg);
+  }
 
-.section-title sup {
-  margin-left: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  vertical-align: top;
-  color: var(--fg-soft);
-}
+  .section-title sup {
+    margin-left: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 400;
+    vertical-align: top;
+    color: var(--fg-soft);
+  }
 
-.section-link {
-  font-size: 0.85rem;
-  font-weight: 500;
-  white-space: nowrap;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
+  .section-link {
+    font-size: 0.85rem;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 
-/* ------------------------------------------------------------------ */
-/* Shared bits used across pages (blog, replay, blocks, 404)           */
-/* Component-specific styles live next to each component, in           */
-/* *.module.css files.                                                 */
-/* ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------ */
+  /* Shared bits used across pages (blog, replay, blocks, 404)           */
+  /* Component-specific styles live next to each component, in           */
+  /* *.module.css files.                                                 */
+  /* ------------------------------------------------------------------ */
 
-/* Buttons are bare text + icon (no fill, no rounding): uppercase label,
-   accent colour on hover. */
-.demo-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  border: 0;
-  background: none;
-  color: var(--fg);
-  padding: 0.25rem 0;
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-decoration: none;
-  line-height: 1;
-  cursor: pointer;
-}
+  /* Buttons are bare text + icon (no fill, no rounding): uppercase label,
+     accent colour on hover. */
+  .demo-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    border: 0;
+    background: none;
+    color: var(--fg);
+    padding: 0.25rem 0;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 0.04em; /* deslop-keep: opens up the caps */
+    text-transform: uppercase; /* deslop-keep: brand, short labels in caps */
+    text-decoration: none;
+    line-height: 1;
+    cursor: pointer;
+  }
 
-.demo-button:hover {
-  color: var(--hi);
-}
+  .demo-button:hover {
+    color: var(--hi);
+  }
 
-.demo-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.35;
-  color: var(--fg);
-}
+  .demo-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.35;
+    color: var(--fg);
+  }
 
-.demo-button-secondary {
-  color: var(--fg-soft);
-}
+  .demo-button-secondary {
+    color: var(--fg-soft);
+  }
 
-.demo-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 1.25rem;
-}
+  .demo-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+  }
 
-.demo-muted {
-  color: var(--fg-soft);
-}
+  .demo-muted {
+    color: var(--fg-soft);
+  }
 
-/* ------------------------------------------------------------------ */
-/* Editorial reading experience                                        */
-/* ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------ */
+  /* Editorial reading experience                                        */
+  /* ------------------------------------------------------------------ */
 
-.prose-editorial {
-  color: var(--fg);
-  font-size: 1.075rem;
-  line-height: 1.7;
-  letter-spacing: -0.005em;
-}
+  .prose-editorial {
+    color: var(--fg);
+    font-size: 1.075rem;
+    line-height: 1.7;
+  }
 
-.prose-editorial > * + * {
-  margin-top: 1.3em;
-}
+  .prose-editorial > * + *,
+  .prose-editorial .prose-flow > * + * {
+    margin-top: 1.3em;
+  }
 
-.prose-editorial p {
-  margin: 0;
-}
+  /* Markdown sits one level down (.prose-flow): give its headings the same
+     space as the ones below (the rule above is more specific than them). */
+  .prose-editorial .prose-flow > :is(h1, h2) {
+    margin-top: 2em;
+  }
 
-.prose-editorial h2,
-.prose-editorial h3 {
-  font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-  color: var(--fg);
-}
+  .prose-editorial .prose-flow > h3 {
+    margin-top: 1.6em;
+  }
 
-.prose-editorial h2 {
-  font-size: 2rem;
-  margin-top: 2em;
-}
+  .prose-editorial p {
+    margin: 0;
+  }
 
-.prose-editorial h3 {
-  font-size: 1.4rem;
-  margin-top: 1.6em;
-}
+  .prose-editorial h1,
+  .prose-editorial h2,
+  .prose-editorial h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 1.05;
+    color: var(--fg);
+  }
 
-.prose-editorial a {
-  text-decoration: underline;
-}
+  .prose-editorial h1,
+  .prose-editorial h2 {
+    font-size: 2rem;
+    margin-top: 2em;
+  }
 
-.prose-editorial blockquote {
-  border-left: 2px solid var(--fg);
-  padding-left: 1.1rem;
-  font-size: 1.5rem;
-  font-weight: 450;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-}
+  .prose-editorial h3 {
+    font-size: 1.4rem;
+    margin-top: 1.6em;
+  }
 
-.prose-editorial img {
-  border-radius: var(--radius);
-}
+  .prose-editorial a {
+    text-decoration: underline;
+  }
 
-.prose-editorial ul {
-  list-style: disc;
-  padding-left: 1.4rem;
-}
+  .prose-editorial blockquote {
+    border-left: 2px solid var(--fg);
+    padding-left: 1.1rem;
+    font-size: 1.5rem;
+    font-weight: 450;
+    line-height: 1.2;
+  }
 
-.prose-editorial ol {
-  list-style: decimal;
-  padding-left: 1.4rem;
-}
+  .prose-editorial img {
+    border-radius: var(--radius);
+  }
 
-.read-measure {
-  width: min(720px, 100%);
-  margin-inline: auto;
+  .prose-editorial ul {
+    list-style: disc;
+    padding-left: 1.4rem;
+  }
+
+  .prose-editorial ol {
+    list-style: decimal;
+    padding-left: 1.4rem;
+  }
+
+  .read-measure {
+    width: min(720px, 100%);
+  }
 }

@@ -69,7 +69,7 @@ function ArticleReader() {
             {article.title}
           </h1>
           {article.description && (
-            <p className="mb-8 max-w-[52ch] text-xl leading-snug tracking-[-0.02em]">
+            <p className="mb-8 max-w-[52ch] text-xl leading-snug">
               {article.description}
             </p>
           )}
@@ -99,12 +99,12 @@ function ArticleReader() {
               src={article.cover.url}
               alt={article.cover.alternativeText || article.title}
               slices={8}
-              className="aspect-[16/9] w-full"
+              className="aspect-square w-full max-w-[720px]"
             />
           </figure>
         )}
 
-        <div className="prose-editorial read-measure ml-0">
+        <div className="prose-editorial read-measure">
           {article.blocks && article.blocks.length > 0 ? (
             <BlockRenderer blocks={article.blocks} />
           ) : (

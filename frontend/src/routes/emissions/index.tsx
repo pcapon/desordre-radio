@@ -21,7 +21,7 @@ function ShowsPage() {
   return (
     <main className="page-wrap pb-16 pt-10 sm:pt-16">
       <header className="mb-10 grid gap-6 lg:grid-cols-[1fr_minmax(0,28rem)] lg:items-end">
-        <h1 className="section-title text-[clamp(4rem,14vw,12rem)]">
+        <h1 className="section-title">
           {m.nav_shows()}
         </h1>
         <p className="m-0 text-lg leading-snug text-[var(--fg-soft)]">

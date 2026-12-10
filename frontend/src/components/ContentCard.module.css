@@ -15,7 +15,7 @@
 
 .media {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1;
 
   & > img {
     height: 100%;
@@ -27,9 +27,8 @@
 
 .title {
   font-family: var(--font-display);
-  margin: 0.25rem 0 0.5rem;
+  margin: 1rem 0 0.5rem;
   font-size: clamp(1.4rem, 2vw, 1.9rem);
   font-weight: 500;
-  letter-spacing: -0.045em;
   line-height: 1.02;
 }
