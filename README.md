@@ -165,7 +165,9 @@ One-time setup:
   `CMS_DOMAIN`, `RADIO_DOMAIN`, `AZURACAST_STATION`; secrets `DEPLOY_HOST`,
   `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key of a key pair used only by
   CI), `DEPLOY_KNOWN_HOSTS` (`ssh-keyscan <host>`).
-- VPS: the CI public key in `~/.ssh/authorized_keys`, restricted to deploys:
+- VPS: a `deploy` user (in the `docker` group, no sudo, no password) owns
+  everything below; `DEPLOY_USER=deploy`. Its `~/.ssh/authorized_keys` holds
+  the CI public key, restricted to deploys:
   `command="cd ~/desordre-radio && ./deploy.sh ${SSH_ORIGINAL_COMMAND##* }",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA…`
 - VPS: the repo cloned in `~/desordre-radio` (read-only deploy key if
   private) with its `.env`; `docker login ghcr.io` with a token that has

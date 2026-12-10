@@ -319,6 +319,9 @@ on ports 8080/8443, then `docker compose up -d --build`, then AzuraCast settings
 - pnpm 11 reads build-script approvals from `frontend/pnpm-workspace.yaml`
   (`allowBuilds`), **not** the old `package.json` `pnpm` field.
 - Strapi public read permissions are granted at boot in `backend/src/index.ts`.
+- `backend/types/generated/` is **committed**: `strapi build` type-checks
+  `strapi.documents(...)` against it, and CI builds from a clean checkout.
+  `strapi develop` regenerates it after a schema change: commit the diff.
 - Vitest skips the Nitro plugin (`process.env.VITEST` in `vite.config.ts`):
   its dev environment crashes under Vitest.
 - **Never unmount or move the SoundCloud iframe in the DOM**: that reloads the
