@@ -25,6 +25,17 @@ export default function Footer() {
       </div>
       <div className={`page-wrap ${styles.base}`}>
         <span>&copy; {year} Désordre Radio</span>
+        <span>
+          {m.footer_credit()}{' '}
+          <a
+            href="https://portfolio.pierre-capon.fr/"
+            target="_blank"
+            rel="noopener"
+            className={styles.credit}
+          >
+            Pierre Capon
+          </a>
+        </span>
         <span>{m.footer_tagline()}</span>
       </div>
     </footer>
