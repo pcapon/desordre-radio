@@ -6,12 +6,13 @@ export interface IQuote {
 }
 
 export function Quote({ body, title }: Readonly<IQuote>) {
+  // Styled by the parent `.prose-editorial blockquote`.
   return (
-    <blockquote className="demo-card my-6 border-l-4 border-l-[var(--lagoon-deep)] py-4 pl-6">
-      <p className="demo-muted text-xl italic leading-relaxed">{body}</p>
+    <blockquote>
+      <p>{body}</p>
       {title && (
-        <cite className="mt-4 block font-medium not-italic text-[var(--sea-ink)]">
-          — {title}
+        <cite className="mt-3 block text-base not-italic text-[var(--fg-soft)]">
+          {title}
         </cite>
       )}
     </blockquote>

@@ -1,7 +1,6 @@
 .compact {
   margin: 0.5rem 0 0;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--fg-soft);
 
   &[data-live="true"] {
@@ -26,11 +25,10 @@
   margin: 0.5rem 0 0;
   font-size: clamp(1.8rem, 3.2vw, 2.8rem);
   font-weight: 500;
-  letter-spacing: -0.045em;
   line-height: 1;
 
   &::first-letter {
-    text-transform: uppercase;
+    text-transform: uppercase; /* deslop-keep: capitalises the day name */
   }
 
   .full[data-live="true"] & {
@@ -40,7 +38,6 @@
 
 .time {
   margin: 0.4rem 0 0;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   color: var(--fg-soft);
 }

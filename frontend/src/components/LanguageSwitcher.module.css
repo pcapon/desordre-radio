@@ -10,8 +10,8 @@
   font: inherit;
   font-size: 0.92rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em; /* deslop-keep: opens up the caps */
+  text-transform: uppercase; /* deslop-keep: brand, short labels in caps */
   background: transparent;
   border: 0;
   padding: 0;

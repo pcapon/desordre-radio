@@ -8,6 +8,7 @@ import { describeSlots } from '@/lib/slots'
 import { Pagination } from '@/components/pagination'
 import type { TReplay, TShow } from '@/types/strapi'
 import { m } from '#/paraglide/messages'
+import { pageMeta } from '@/lib/seo'
 
 // Absent page = 1, so a bare /emissions/<slug> URL is never rewritten.
 type ShowSearch = { page?: number }
@@ -43,6 +44,18 @@ export const Route = createFileRoute('/emissions/$slug')({
       replays: replaysRes.data ?? [],
       total: replaysRes.meta?.pagination?.total ?? 0,
       pageCount: replaysRes.meta?.pagination?.pageCount ?? 1,
+    }
+  },
+  head: ({ loaderData }) => {
+    const show = loaderData?.show
+    if (!show) return {}
+    return {
+      meta: pageMeta({
+        title: show.title,
+        description: show.description,
+        image: show.cover?.url,
+        imageAlt: show.cover?.alternativeText,
+      }),
     }
   },
 })
@@ -82,7 +95,6 @@ function ShowDetail() {
         </div>
 
         <div className="min-w-0">
-          <p className="eyebrow mb-3">{m.show_eyebrow()}</p>
           <h1 className="display-title mb-6 text-[clamp(2.6rem,5.5vw,5rem)]">
             {show.title}
           </h1>
@@ -111,7 +123,7 @@ function ShowDetail() {
           )}
 
           {show.description && (
-            <p className="mb-10 max-w-[52ch] text-xl leading-snug tracking-[-0.02em]">
+            <p className="mb-10 max-w-[52ch] text-xl leading-snug">
               {show.description}
             </p>
           )}

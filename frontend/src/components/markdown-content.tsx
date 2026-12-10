@@ -6,25 +6,18 @@ interface MarkdownContentProps {
   className?: string
 }
 
+// Headings, paragraphs, quotes and links are styled by the parent
+// `.prose-editorial`; only what Tailwind's preflight strips is restored here.
 const styles = {
-  h1: 'mb-6 text-3xl font-bold text-[var(--sea-ink)]',
-  h2: 'mb-4 text-2xl font-bold text-[var(--sea-ink)]',
-  h3: 'mb-3 text-xl font-bold text-[var(--sea-ink)]',
-  p: 'demo-muted mb-4 leading-relaxed',
-  a: 'hover:underline',
-  ul: 'demo-muted mb-4 list-disc space-y-2 pl-6',
-  ol: 'demo-muted mb-4 list-decimal space-y-2 pl-6',
-  li: 'leading-relaxed',
-  blockquote:
-    'demo-card my-4 border-l-4 border-l-[var(--lagoon-deep)] pl-4 italic',
-  code: 'text-sm font-mono',
-  pre: 'demo-code-block mb-4 overflow-x-auto',
-  table: 'w-full border-collapse mb-4',
-  th: 'border border-[var(--line)] bg-[var(--chip-bg)] p-2 text-left text-[var(--sea-ink)]',
-  td: 'demo-muted border border-[var(--line)] p-2',
-  img: 'max-w-full h-auto my-4',
-  hr: 'my-8 border-0 border-t border-dashed border-[var(--line)]',
-  strong: 'font-semibold text-[var(--sea-ink)]',
+  ul: 'list-disc space-y-2 pl-6',
+  ol: 'list-decimal space-y-2 pl-6',
+  code: 'text-sm font-mono', /* deslop-keep: real code */
+  pre: 'overflow-x-auto',
+  table: 'w-full border-collapse',
+  th: 'border border-[var(--line)] p-2 text-left',
+  td: 'border border-[var(--line)] p-2',
+  img: 'aspect-square w-full object-cover',
+  hr: 'border-0 border-t border-dashed border-[var(--line)]',
 }
 
 export function MarkdownContent({
@@ -34,18 +27,13 @@ export function MarkdownContent({
   if (!content) return null
 
   return (
-    <div className={`max-w-none ${className}`}>
+    <div className={`prose-flow ${className}`}>
       <Markdown
         remarkPlugins={[remarkGfm]}
         components={{
-          h1: ({ children }) => <h1 className={styles.h1}>{children}</h1>,
-          h2: ({ children }) => <h2 className={styles.h2}>{children}</h2>,
-          h3: ({ children }) => <h3 className={styles.h3}>{children}</h3>,
-          p: ({ children }) => <p className={styles.p}>{children}</p>,
           a: ({ href, children }) => (
             <a
               href={href}
-              className={styles.a}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -54,10 +42,6 @@ export function MarkdownContent({
           ),
           ul: ({ children }) => <ul className={styles.ul}>{children}</ul>,
           ol: ({ children }) => <ol className={styles.ol}>{children}</ol>,
-          li: ({ children }) => <li className={styles.li}>{children}</li>,
-          blockquote: ({ children }) => (
-            <blockquote className={styles.blockquote}>{children}</blockquote>
-          ),
           code: ({ className, children }) => {
             const isCodeBlock = className?.includes('language-')
             if (isCodeBlock) {
@@ -79,9 +63,6 @@ export function MarkdownContent({
             <img src={src} alt={alt || ''} className={styles.img} />
           ),
           hr: () => <hr className={styles.hr} />,
-          strong: ({ children }) => (
-            <strong className={styles.strong}>{children}</strong>
-          ),
         }}
       >
         {content}

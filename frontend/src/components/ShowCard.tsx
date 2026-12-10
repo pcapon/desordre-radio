@@ -25,10 +25,10 @@ export function ShowCard({ show, seed = 0 }: { show: TShow; seed?: number }) {
           className="h-full w-full"
         />
       </div>
-      {rendezVous.length > 0 && (
-        <p className="eyebrow mt-4 mb-0">{rendezVous.join(' / ')}</p>
-      )}
       <h3 className={cardStyles.title}>{show.title}</h3>
+      {rendezVous.length > 0 && (
+        <p className="eyebrow mb-2">{rendezVous.join(' / ')}</p>
+      )}
       {show.description && (
         <p className="line-clamp-3 text-[0.95rem] leading-relaxed text-[var(--fg-soft)]">
           {show.description}

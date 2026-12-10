@@ -27,10 +27,9 @@ export const Route = createFileRoute('/')({
     }
     const replays = dataOr(eps, 'replays')
     const articles = dataOr(arts, 'articles')
-    // Only the three shows that aired most recently (already sorted).
-    const shows = dataOr(shws, 'shows')
-      .filter((s) => s.lastAiredAt)
-      .slice(0, 3)
+    // Up to three shows, most recently aired first (already sorted; shows
+    // without a published replay come last, by title).
+    const shows = dataOr(shws, 'shows').slice(0, 3)
 
     return { replays, articles, shows }
   },

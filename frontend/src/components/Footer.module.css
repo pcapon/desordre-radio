@@ -29,7 +29,6 @@
   max-width: 26ch;
   font-size: clamp(1.5rem, 2.6vw, 2.25rem);
   font-weight: 450;
-  letter-spacing: -0.04em;
   line-height: 1.1;
 }
 
@@ -54,4 +53,13 @@
   font-size: 0.8rem;
   color: var(--frame-soft);
   border-top: 1px dashed color-mix(in oklab, var(--frame-fg) 20%, transparent);
+}
+
+.credit {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--frame-fg);
+  }
 }

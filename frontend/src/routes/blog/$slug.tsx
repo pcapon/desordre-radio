@@ -6,6 +6,7 @@ import { BlockRenderer } from '@/components/blocks'
 import { formatDate } from '@/lib/format'
 import type { TArticle } from '@/types/strapi'
 import { m } from '#/paraglide/messages'
+import { pageMeta } from '@/lib/seo'
 
 export const Route = createFileRoute('/blog/$slug')({
   component: ArticleReader,
@@ -16,6 +17,24 @@ export const Route = createFileRoute('/blog/$slug')({
     })
     if (!res.data?.length) throw notFound()
     return { article: res.data[0] }
+  },
+  head: ({ loaderData }) => {
+    const article = loaderData?.article
+    if (!article) return {}
+    return {
+      meta: [
+        ...pageMeta({
+          title: article.title,
+          description: article.description,
+          image: article.cover?.url,
+          imageAlt: article.cover?.alternativeText,
+          type: 'article',
+        }),
+        ...(article.publishedAt
+          ? [{ property: 'article:published_time', content: article.publishedAt }]
+          : []),
+      ],
+    }
   },
 })
 
@@ -50,7 +69,7 @@ function ArticleReader() {
             {article.title}
           </h1>
           {article.description && (
-            <p className="mb-8 max-w-[52ch] text-xl leading-snug tracking-[-0.02em]">
+            <p className="mb-8 max-w-[52ch] text-xl leading-snug">
               {article.description}
             </p>
           )}
@@ -80,12 +99,12 @@ function ArticleReader() {
               src={article.cover.url}
               alt={article.cover.alternativeText || article.title}
               slices={8}
-              className="aspect-[16/9] w-full"
+              className="aspect-square w-full max-w-[720px]"
             />
           </figure>
         )}
 
-        <div className="prose-editorial read-measure ml-0">
+        <div className="prose-editorial read-measure">
           {article.blocks && article.blocks.length > 0 ? (
             <BlockRenderer blocks={article.blocks} />
           ) : (

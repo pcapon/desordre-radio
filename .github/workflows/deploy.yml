@@ -57,9 +57,9 @@ jobs:
             context: backend
     steps:
       - name: Check repository variables
-        if: vars.CMS_DOMAIN == '' || vars.RADIO_DOMAIN == '' || vars.AZURACAST_STATION == ''
+        if: vars.SITE_DOMAIN == '' || vars.CMS_DOMAIN == '' || vars.RADIO_DOMAIN == '' || vars.AZURACAST_STATION == ''
         run: |
-          echo "::error::Set CMS_DOMAIN, RADIO_DOMAIN and AZURACAST_STATION in Settings → Secrets and variables → Actions → Variables"
+          echo "::error::Set SITE_DOMAIN, CMS_DOMAIN, RADIO_DOMAIN and AZURACAST_STATION in Settings → Secrets and variables → Actions → Variables"
           exit 1
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -77,6 +77,7 @@ jobs:
             ghcr.io/${{ github.repository }}-${{ matrix.name }}:${{ github.sha }}
           # Vite inlines these at build time (ignored by the Strapi image).
           build-args: |
+            VITE_SITE_URL=https://${{ vars.SITE_DOMAIN }}
             VITE_STRAPI_URL=https://${{ vars.CMS_DOMAIN }}
             VITE_AZURACAST_URL=https://${{ vars.RADIO_DOMAIN }}
             VITE_AZURACAST_STATION=${{ vars.AZURACAST_STATION }}

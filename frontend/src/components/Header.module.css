@@ -2,21 +2,7 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  /* Blur only, no tint or colour shift: over the plain page the bar is
-     invisible, content scrolling under it is blurred. */
-  background: transparent;
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-
-  /* Open burger menu: header and panel read as one solid sheet. */
-  &[data-menu-open="true"] {
-    background: var(--bg);
-  }
-
-  /* No backdrop-filter support: keep it opaque so text stays readable. */
-  @supports not (backdrop-filter: blur(1px)) {
-    background: var(--bg);
-  }
+  background: var(--bg);
 }
 
 .nav {
@@ -46,8 +32,8 @@
 .link {
   font-size: 0.92rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em; /* deslop-keep: opens up the caps */
+  text-transform: uppercase; /* deslop-keep: brand, short labels in caps */
   text-decoration: none;
   color: var(--fg-soft);
   /* Anchor for the active dot, which hangs outside so the word never moves. */
@@ -118,8 +104,8 @@
 .status {
   font-size: 0.92rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em; /* deslop-keep: opens up the caps */
+  text-transform: uppercase; /* deslop-keep: brand, short labels in caps */
   color: color-mix(in oklab, var(--fg) 40%, var(--bg));
 
   &[data-on="true"] {

@@ -1,6 +1,6 @@
-/* Desktop: a whole picture; hovering an ancestor `.slice-host` knocks its
-   vertical strips out of line. Touch screens: strips out of line by default,
-   realigned while the image is in view (data-inview, see SlicedImage).
+/* Strips out of line by default, realigned while the image is in the middle
+   of the viewport (data-inview, see SlicedImage), so they settle on scroll.
+   Desktop: hovering an ancestor `.slice-host` also knocks them out of line.
    data-mode="intro" plays the strips settling once, on mount, everywhere.
    Parallax: while sliced on desktop, each strip drifts against the pointer
    by its own --depth, from the --px/--py (-1..1) that SlicedImage sets from
@@ -59,9 +59,22 @@
   }
 }
 
-/* Sliced. Desktop: while the host is hovered/focused (a tap's sticky
-   :hover must not slice on touch, hence the media query). Touch: by default,
-   realigned while the image is in view. */
+/* Sliced until in view (scroll), everywhere. */
+.slices[data-mode="hover"]:not([data-inview="true"]) .slice {
+  & img {
+    transform: translateY(var(--off)) scale(var(--zoom));
+  }
+  & img.ca {
+    opacity: 0.75;
+  }
+  &::before {
+    opacity: 1;
+  }
+}
+
+/* Desktop: also sliced while the host is hovered/focused, with parallax (a
+   tap's sticky :hover must not slice on touch, hence the media query). More
+   specific than the rule above, so it wins when both apply. */
 @media (hover: hover) {
   :global(.slice-host):is(:hover, :focus-within) .slices[data-mode="hover"] .slice {
     & img {
@@ -71,20 +84,6 @@
           calc(var(--off) + var(--py, 0) * var(--depth) * -3%)
         )
         scale(var(--zoom));
-    }
-    & img.ca {
-      opacity: 0.75;
-    }
-    &::before {
-      opacity: 1;
-    }
-  }
-}
-
-@media (hover: none) {
-  .slices[data-mode="hover"]:not([data-inview="true"]) .slice {
-    & img {
-      transform: translateY(var(--off)) scale(var(--zoom));
     }
     & img.ca {
       opacity: 0.75;

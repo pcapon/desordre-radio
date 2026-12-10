@@ -16,7 +16,7 @@ import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 import appCss from '../styles.css?url'
 
 import type { QueryClient } from '@tanstack/react-query'
-import { m } from '#/paraglide/messages'
+import { defaultMeta, urlTags } from '@/lib/seo'
 import { Fragment } from 'react'
 import { useLocale } from '@/lib/i18n'
 
@@ -27,36 +27,37 @@ interface MyRouterContext {
 const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='auto')?stored:'auto';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='auto'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}root.style.colorScheme=resolved;}catch(e){}})();`
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
-  head: () => ({
-    meta: [
-      {
-        charSet: 'utf-8',
-      },
-      {
-        name: 'viewport',
-        content: 'width=device-width, initial-scale=1',
-      },
-      {
-        title: m.meta_title(),
-      },
-      {
-        name: 'description',
-        content: m.meta_description(),
-      },
-    ],
-    links: [
-      {
-        rel: 'stylesheet',
-        href: appCss,
-      },
-      // The one-colour black "d" on its orange tile; the .ico is
-      // the fallback for browsers without SVG favicons.
-      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
-      { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
-      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
-      { rel: 'manifest', href: '/manifest.json' },
-    ],
-  }),
+  head: ({ matches }) => {
+    // og:url / canonical / hreflang follow the deepest match, set once here
+    // (link tags are not deduped across routes, meta tags are).
+    const url = urlTags(matches[matches.length - 1]?.pathname ?? '/')
+    return {
+      meta: [
+        {
+          charSet: 'utf-8',
+        },
+        {
+          name: 'viewport',
+          content: 'width=device-width, initial-scale=1',
+        },
+        ...defaultMeta(),
+        ...url.meta,
+      ],
+      links: [
+        ...url.links,
+        {
+          rel: 'stylesheet',
+          href: appCss,
+        },
+        // The one-colour black "d" on its orange tile; the .ico is
+        // the fallback for browsers without SVG favicons.
+        { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/manifest.json' },
+      ],
+    }
+  },
   shellComponent: RootDocument,
 })
 
