@@ -316,6 +316,14 @@ on ports 8080/8443, then `docker compose up -d --build`, then AzuraCast settings
   formats airing times in `Europe/Paris` (`STATION_TIME_ZONE`, `lib/format.ts`).
 - Docker-published ports bypass `ufw`; filter AzuraCast's extra ports at the
   provider firewall.
+- Frontend deps are **pinned** (no `"latest"`): pnpm re-resolves `latest`
+  whenever the lockfile changes, which once pulled a TanStack plugin that
+  broke Vitest. Upgrade TanStack packages together, deliberately.
+- **Nitro**: use a release (`nitro` 3.x), not `nitro-nightly`. The 2025-10
+  nightly from the scaffold made the production server (`.output/server`)
+  `fetch` its own URL for every page (SSR loop, 100% CPU, timeouts) while
+  `pnpm dev` worked fine. Check a production build (`pnpm build` +
+  `node .output/server/index.mjs`) after touching Nitro/Start versions.
 - pnpm 11 reads build-script approvals from `frontend/pnpm-workspace.yaml`
   (`allowBuilds`), **not** the old `package.json` `pnpm` field.
 - Strapi public read permissions are granted at boot in `backend/src/index.ts`.
