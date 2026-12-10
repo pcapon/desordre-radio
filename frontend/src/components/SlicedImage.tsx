@@ -15,9 +15,9 @@ interface SlicedImageProps {
   slices?: number
   seed?: number
   /**
-   * "hover": on desktop, a whole picture whose strips split while an
-   * ancestor `.slice-host` is hovered; on touch screens, split strips that
-   * realign while the image crosses the middle of the viewport.
+   * "hover": split strips that realign while the image crosses the middle
+   * of the viewport (on scroll); on desktop they also split while an
+   * ancestor `.slice-host` is hovered.
    * "intro": strips start out of line and settle once, on mount.
    */
   mode?: 'hover' | 'intro'
@@ -26,7 +26,7 @@ interface SlicedImageProps {
 
 /**
  * An image cut into vertical strips knocked out of line, the "désordre":
- * on hover (desktop), or until scrolled into view (touch).
+ * until scrolled into view, and on hover (desktop).
  */
 export function SlicedImage({
   src,
@@ -37,7 +37,7 @@ export function SlicedImage({
   className = '',
 }: SlicedImageProps) {
   const ref = useRef<HTMLDivElement>(null)
-  const inView = useInViewOnTouch(ref, mode === 'hover' && Boolean(src))
+  const inView = useInView(ref, mode === 'hover' && Boolean(src))
   useHostParallax(ref, mode === 'hover' && Boolean(src))
 
   if (!src) return <div className={`${styles.slices} ${styles.empty} ${className}`} />
@@ -99,10 +99,10 @@ function useHostParallax(
 }
 
 /**
- * Touch screens have no hover: report whether the element sits in the middle
- * band of the viewport, so the strips realign as it scrolls past.
+ * Report whether the element sits in the middle band of the viewport, so the
+ * strips realign as it scrolls past.
  */
-function useInViewOnTouch(
+function useInView(
   ref: React.RefObject<HTMLElement | null>,
   enabled: boolean,
 ) {
@@ -110,7 +110,7 @@ function useInViewOnTouch(
 
   useEffect(() => {
     const el = ref.current
-    if (!enabled || !el || !window.matchMedia('(hover: none)').matches) return
+    if (!enabled || !el) return
     const observer = new IntersectionObserver(
       ([entry]) => setInView(entry.isIntersecting),
       { rootMargin: '-35% 0px -35% 0px' },
