@@ -1,7 +1,11 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { m } from '#/paraglide/messages'
+import { pageMeta } from '@/lib/seo'
 
 export const Route = createFileRoute('/about')({
+  head: () => ({
+    meta: pageMeta({ title: m.nav_about(), description: m.about_lead() }),
+  }),
   component: About,
 })
 

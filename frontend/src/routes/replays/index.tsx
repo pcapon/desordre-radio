@@ -7,6 +7,7 @@ import { Pagination } from '@/components/pagination'
 import { formatAiredTime, formatDate, stationTimeToDate } from '@/lib/format'
 import type { TReplay } from '@/types/strapi'
 import { m } from '#/paraglide/messages'
+import { pageMeta } from '@/lib/seo'
 
 // Only emit params that are actually present so a bare /replays URL is not
 // rewritten to /replays?page=1 (which would 307-redirect). Absent page = 1.
@@ -45,6 +46,9 @@ type LoaderResult = {
 }
 
 export const Route = createFileRoute('/replays/')({
+  head: () => ({
+    meta: pageMeta({ title: m.nav_replay(), description: m.replay_intro() }),
+  }),
   component: ReplayPage,
   validateSearch,
   loaderDeps: ({ search }) => ({ search }),

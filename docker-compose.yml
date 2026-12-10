@@ -82,6 +82,7 @@ services:
       context: ./frontend
       # Vite inlines VITE_* at build time → pass the public URLs as build args.
       args:
+        VITE_SITE_URL: https://${SITE_DOMAIN:-localhost}
         VITE_STRAPI_URL: https://${CMS_DOMAIN:-cms.localhost}
         VITE_AZURACAST_URL: https://${RADIO_DOMAIN:-radio.localhost}
         VITE_AZURACAST_STATION: ${AZURACAST_STATION:-desordre_radio}

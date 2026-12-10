@@ -2,8 +2,12 @@ import { createFileRoute } from '@tanstack/react-router'
 import { strapiApi } from '@/data/loaders'
 import { ShowCard } from '@/components/ShowCard'
 import { m } from '#/paraglide/messages'
+import { pageMeta } from '@/lib/seo'
 
 export const Route = createFileRoute('/emissions/')({
+  head: () => ({
+    meta: pageMeta({ title: m.nav_shows(), description: m.shows_intro() }),
+  }),
   component: ShowsPage,
   loader: async () => {
     const res = await strapiApi.shows.getShowsData()

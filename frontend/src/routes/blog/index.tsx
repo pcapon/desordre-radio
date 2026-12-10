@@ -5,6 +5,7 @@ import { Search } from '@/components/search'
 import { Pagination } from '@/components/pagination'
 import type { TArticle } from '@/types/strapi'
 import { m } from '#/paraglide/messages'
+import { pageMeta } from '@/lib/seo'
 
 // Only emit params that are actually present so a bare /blog URL is not
 // rewritten to /blog?page=1 (which would 307-redirect). Absent page = 1.
@@ -25,6 +26,9 @@ type LoaderResult = {
 }
 
 export const Route = createFileRoute('/blog/')({
+  head: () => ({
+    meta: pageMeta({ title: m.nav_blog(), description: m.blog_intro() }),
+  }),
   component: BlogPage,
   validateSearch,
   loaderDeps: ({ search }) => ({ search }),

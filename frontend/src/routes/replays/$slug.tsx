@@ -7,6 +7,7 @@ import { BlockRenderer } from '@/components/blocks'
 import { formatAiredTime, formatDate, formatDuration } from '@/lib/format'
 import type { TReplay } from '@/types/strapi'
 import { m } from '#/paraglide/messages'
+import { pageMeta } from '@/lib/seo'
 
 export const Route = createFileRoute('/replays/$slug')({
   component: ReplayDetail,
@@ -17,6 +18,21 @@ export const Route = createFileRoute('/replays/$slug')({
     })
     if (!res.data?.length) throw notFound()
     return { replay: res.data[0] }
+  },
+  head: ({ loaderData }) => {
+    const replay = loaderData?.replay
+    if (!replay) return {}
+    // A replay without its own cover borrows its show's.
+    const cover = replay.cover ?? replay.show?.cover
+    return {
+      meta: pageMeta({
+        title: replay.title,
+        description: replay.description ?? replay.show?.description,
+        image: cover?.url,
+        imageAlt: cover?.alternativeText,
+        type: 'article',
+      }),
+    }
   },
 })
 

@@ -8,6 +8,7 @@ import { describeSlots } from '@/lib/slots'
 import { Pagination } from '@/components/pagination'
 import type { TReplay, TShow } from '@/types/strapi'
 import { m } from '#/paraglide/messages'
+import { pageMeta } from '@/lib/seo'
 
 // Absent page = 1, so a bare /emissions/<slug> URL is never rewritten.
 type ShowSearch = { page?: number }
@@ -43,6 +44,18 @@ export const Route = createFileRoute('/emissions/$slug')({
       replays: replaysRes.data ?? [],
       total: replaysRes.meta?.pagination?.total ?? 0,
       pageCount: replaysRes.meta?.pagination?.pageCount ?? 1,
+    }
+  },
+  head: ({ loaderData }) => {
+    const show = loaderData?.show
+    if (!show) return {}
+    return {
+      meta: pageMeta({
+        title: show.title,
+        description: show.description,
+        image: show.cover?.url,
+        imageAlt: show.cover?.alternativeText,
+      }),
     }
   },
 })

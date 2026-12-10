@@ -162,7 +162,7 @@ Rollback: `ssh` in, `cd ~/desordre-radio && ./deploy.sh <older-sha>`.
 
 One-time setup:
 - GitHub → *Settings → Secrets and variables → Actions*: variables
-  `CMS_DOMAIN`, `RADIO_DOMAIN`, `AZURACAST_STATION`; secrets `DEPLOY_HOST`,
+  `SITE_DOMAIN`, `CMS_DOMAIN`, `RADIO_DOMAIN`, `AZURACAST_STATION`; secrets `DEPLOY_HOST`,
   `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key of a key pair used only by
   CI), `DEPLOY_KNOWN_HOSTS` (`ssh-keyscan <host>`).
 - VPS: a `deploy` user (in the `docker` group, no sudo, no password) owns

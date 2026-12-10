@@ -200,6 +200,16 @@ configured in the AzuraCast UI.
   locale via `useLocale()` (see `IframeTitle`).
 - Dates: `lib/format.ts` formats with `intlLocale()` (`fr-FR` / `en-GB`).
 
+### Social previews (SEO)
+`lib/seo.ts`: the root `head()` sets defaults (title, description, Open
+Graph, `twitter:card` = `summary_large_image`, default image
+`public/og-default.png`, 1200×630) plus `og:url`, canonical and hreflang
+(fr/en/x-default) from the deepest match's pathname. Page routes return
+`pageMeta({title, description, image, type})`; TanStack dedupes meta by
+`name`/`property`, deepest route wins (link tags are *not* deduped, so they
+stay in the root). Crawlers need absolute URLs: origin = `VITE_SITE_URL`,
+Strapi images through `getStrapiMedia`. A replay without cover uses its show's.
+
 ### Content
 All site content comes from Strapi; there is **no frontend fallback data**.
 Shows (`/emissions`) are ordered by their latest replay's `airedAt`, computed
@@ -253,12 +263,13 @@ npx create-strapi@latest backend --no-run --typescript --use-npm \
 - Strapi secrets: `APP_KEYS`, `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`,
   `TRANSFER_TOKEN_SALT`, `JWT_SECRET`, `ENCRYPTION_KEY` (`openssl rand -base64 32`).
 
-The frontend build args (`VITE_STRAPI_URL`, `VITE_AZURACAST_URL`,
+The frontend build args (`VITE_SITE_URL`, `VITE_STRAPI_URL`, `VITE_AZURACAST_URL`,
 `VITE_AZURACAST_STATION`) are derived from those in `docker-compose.yml`.
 
 ### Frontend `.env.local` (local dev, inlined by Vite)
 - `VITE_STRAPI_URL`, `VITE_AZURACAST_URL`, `VITE_AZURACAST_STATION`,
-  optional `VITE_RADIO_STREAM_URL`.
+  optional `VITE_RADIO_STREAM_URL`, `VITE_SITE_URL` (default
+  `http://localhost:3000`, absolute URLs of social previews).
 
 ---
 
