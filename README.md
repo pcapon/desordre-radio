@@ -140,7 +140,22 @@ credentials. AzuraCast switches to them automatically.
 ### Ports
 Open **80, 443** (Caddy) and **8005** (DJ input). AzuraCast also publishes its
 own ports (8080/8443, 8000+ for direct Icecast, 2022 SFTP). Docker bypasses
-`ufw`, so filter these at your provider's firewall if you want them closed.
+`ufw`, so they are closed at the provider's firewall instead.
+
+OVH **Edge Network Firewall** (Manager → IP → the VPS IP → *Edge Firewall*,
+enabled). It is stateless, hence rule 0 for replies to outbound traffic:
+
+| # | Action | Proto | Rule | For |
+|---|---|---|---|---|
+| 0 | permit | TCP | option *established* | replies (apt, GHCR, Let's Encrypt…) |
+| 1–4 | permit | TCP | dest. port 22, 80, 443, 8005 | SSH, Caddy, DJ input |
+| 5–6 | permit | UDP | source port 53, 123 | DNS, NTP replies |
+| 7 | permit | ICMP | | ping, path MTU |
+| 19 | deny | IPv4 | | everything else |
+
+Closed from outside: 8080/8443 (Caddy reaches AzuraCast internally), 8000
+(stream goes through `/listen/`), 8006 (Web DJ, proxied by AzuraCast), 2022
+(SFTP: add a TCP 2022 rule to use it). IPv6 only exposes SSH.
 
 ### Updates & backups
 - AzuraCast: `cd /var/azuracast && sudo ./docker.sh update`; backups are in
