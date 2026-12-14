@@ -58,7 +58,7 @@ function Home() {
 
       {shows.length > 0 && (
       <section className="page-wrap mt-24 sm:mt-32">
-        <div className="section-head mb-8">
+        <div className="section-head">
           <h2 className="section-title">
             {m.nav_shows()}
           </h2>
@@ -76,7 +76,7 @@ function Home() {
 
       {articles.length > 0 && (
       <section className="page-wrap mt-24 sm:mt-32">
-        <div className="section-head mb-8">
+        <div className="section-head">
           <h2 className="section-title">
             Blog
           </h2>

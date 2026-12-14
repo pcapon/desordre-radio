@@ -30,10 +30,8 @@
 }
 
 .link {
-  font-size: 0.92rem;
+  font-size: 1.05rem;
   font-weight: 500;
-  letter-spacing: 0.04em; /* deslop-keep: opens up the caps */
-  text-transform: uppercase; /* deslop-keep: brand, short labels in caps */
   text-decoration: none;
   color: var(--fg-soft);
   /* Anchor for the active dot, which hangs outside so the word never moves. */
@@ -86,6 +84,7 @@
   }
 }
 
+
 .actions {
   justify-self: end;
   display: flex;
@@ -96,29 +95,15 @@
 }
 
 .clock {
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 1.05rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-.status {
-  font-size: 0.92rem;
-  font-weight: 500;
-  letter-spacing: 0.04em; /* deslop-keep: opens up the caps */
-  text-transform: uppercase; /* deslop-keep: brand, short labels in caps */
-  color: color-mix(in oklab, var(--fg) 40%, var(--bg));
-
-  &[data-on="true"] {
-    color: var(--hi);
-  }
-}
-
 /* The centered grid gives each side column half the leftover width: the full
-   actions row (~400px) only fits from here on. Drop the clock and status
-   (playback state is in the dock anyway) until then. */
-@media (min-width: 1101px) and (max-width: 1360px) {
-  .clock,
-  .status {
+   actions row only fits from here on. Drop the clock until then. */
+@media (min-width: 1101px) and (max-width: 1240px) {
+  .clock {
     display: none;
   }
 }
@@ -158,12 +143,11 @@
 .actions > :nth-child(2) { --i: 6; }
 .actions > :nth-child(3) { --i: 7; }
 .actions > :nth-child(4) { --i: 8; }
-.actions > :nth-child(5) { --i: 9; }
 
 @keyframes intro-blur {
   from {
     opacity: 0;
-    filter: blur(8px);
+    filter: blur(8px); /* deslop-keep: the logo's entrance, kept on request */
   }
 }
 
@@ -265,7 +249,6 @@
     overflow-y: auto;
     padding: 1.5rem 1rem 2rem;
     background: var(--bg);
-    border-top: 1px dashed var(--line);
     visibility: hidden;
     opacity: 0;
     transform: translateY(-8px);
@@ -292,7 +275,7 @@
 
   .links {
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 0.5rem;
   }
 
   /* Entrance: once the panel is in, links rise through a mask one by one
@@ -335,7 +318,12 @@
   }
 
   .link {
-    font-size: 1.6rem;
+    font-family: var(--font-display);
+    font-stretch: var(--display-stretch);
+    font-size: clamp(2.75rem, 11vw, 4.5rem);
+    font-weight: var(--display-weight);
+    line-height: 0.95;
+    color: var(--fg);
   }
 
   .actions {

@@ -4,7 +4,6 @@
 .card {
   display: flex;
   flex-direction: column;
-  height: 100%;
   color: inherit;
   text-decoration: none;
 
@@ -27,8 +26,28 @@
 
 .title {
   font-family: var(--font-display);
-  margin: 1rem 0 0.5rem;
-  font-size: clamp(1.4rem, 2vw, 1.9rem);
-  font-weight: 500;
-  line-height: 1.02;
+  font-stretch: var(--display-stretch);
+  margin: 0.9rem 0 0.6rem;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: var(--display-weight);
+  line-height: 0.88;
+  transition: color 180ms ease;
+
+  .card:is(:hover, :focus-visible) & {
+    color: var(--hi);
+  }
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.excerpt {
+  margin: 0.5rem 0 0;
+  max-width: 44ch;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--fg-soft);
 }

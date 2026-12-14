@@ -3,7 +3,6 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import ThemeToggle from './ThemeToggle'
 import { SocialLinks } from './SocialLinks'
 import { LogoMark } from './Wordmark'
-import { usePlayer } from '@/lib/player/player-context'
 import styles from './Header.module.css'
 import { m } from '#/paraglide/messages'
 import { LanguageSwitcher } from './LanguageSwitcher'
@@ -44,7 +43,6 @@ function Clock() {
 let introPlayed = false
 
 export default function Header() {
-  const { isPlaying } = usePlayer()
   const [intro] = useState(() => !introPlayed)
   useEffect(() => {
     introPlayed = true
@@ -114,9 +112,6 @@ export default function Header() {
 
           <div className={styles.actions}>
             <Clock />
-            <span className={styles.status} data-on={isPlaying}>
-              {isPlaying ? m.header_listening() : m.header_not_listening()}
-            </span>
             <ThemeToggle />
             <LanguageSwitcher />
             <SocialLinks />

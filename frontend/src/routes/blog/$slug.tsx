@@ -62,10 +62,7 @@ function ArticleReader() {
 
       <article className="mt-8">
         <header className="max-w-5xl">
-          {article.category?.name && (
-            <p className="eyebrow mb-3">{article.category.name}</p>
-          )}
-          <h1 className="display-title mb-6 text-[clamp(2.6rem,6.5vw,6rem)]">
+          <h1 className="display-title mb-8 text-[clamp(3.5rem,9vw,9rem)]">
             {article.title}
           </h1>
           {article.description && (
@@ -73,8 +70,8 @@ function ArticleReader() {
               {article.description}
             </p>
           )}
-          {(article.author?.name || date) && (
-            <dl className="mb-10 flex flex-wrap gap-x-8 gap-y-2 border-y border-dashed border-[var(--line)] py-3 text-sm text-[var(--fg-soft)]">
+          {(article.author?.name || date || article.category?.name) && (
+            <dl className="mb-10 flex flex-wrap gap-x-8 gap-y-2 text-base text-[var(--fg-soft)]">
               {article.author?.name && (
                 <div className="flex gap-2">
                   <dt>{m.article_by()}</dt>
@@ -87,6 +84,14 @@ function ArticleReader() {
                 <div className="flex gap-2">
                   <dt>{m.article_published()}</dt>
                   <dd className="m-0 text-[var(--ink)]">{date}</dd>
+                </div>
+              )}
+              {article.category?.name && (
+                <div className="flex gap-2">
+                  <dt>{m.article_category()}</dt>
+                  <dd className="m-0 text-[var(--ink)]">
+                    {article.category.name}
+                  </dd>
                 </div>
               )}
             </dl>

@@ -75,7 +75,7 @@ function ShowNotFound() {
 }
 
 function ShowDetail() {
-  const { show, replays, total, pageCount } = Route.useLoaderData()
+  const { show, replays, pageCount } = Route.useLoaderData()
   const rendezVous = describeSlots(show.schedule?.rules)
 
   return (
@@ -95,12 +95,12 @@ function ShowDetail() {
         </div>
 
         <div className="min-w-0">
-          <h1 className="display-title mb-6 text-[clamp(2.6rem,5.5vw,5rem)]">
+          <h1 className="display-title mb-6 text-[clamp(3.5rem,8vw,8rem)]">
             {show.title}
           </h1>
 
           {(show.host || rendezVous.length > 0) && (
-            <dl className="mb-8 flex flex-wrap gap-x-8 gap-y-2 border-y border-dashed border-[var(--line)] py-3 text-sm text-[var(--fg-soft)]">
+            <dl className="mb-8 flex flex-wrap gap-x-8 gap-y-2 text-base text-[var(--fg-soft)]">
               {show.host && (
                 <div className="flex gap-2">
                   <dt>{m.show_host_label()}</dt>

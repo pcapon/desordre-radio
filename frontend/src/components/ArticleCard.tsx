@@ -12,6 +12,10 @@ export function ArticleCard({
   seed?: number
 }) {
   const date = formatDate(article.publishedAt || article.createdAt)
+  // Category, author and date on one line under the title.
+  const meta = [article.category?.name, article.author?.name, date].filter(
+    Boolean,
+  )
 
   return (
     <Link
@@ -28,19 +32,10 @@ export function ArticleCard({
         />
       </div>
       <h3 className={cardStyles.title}>{article.title}</h3>
-      {article.category?.name && (
-        <p className="eyebrow mb-2">{article.category.name}</p>
-      )}
+      {meta.length > 0 && <p className={cardStyles.meta}>{meta.join(', ')}</p>}
       {article.description && (
-        <p className="line-clamp-3 text-[0.95rem] leading-relaxed text-[var(--fg-soft)]">
+        <p className={`${cardStyles.excerpt} line-clamp-3`}>
           {article.description}
-        </p>
-      )}
-      {(article.author?.name || date) && (
-        <p className="mt-auto flex gap-3 pt-3 text-sm">
-          {article.author?.name && <span>{article.author.name}</span>}
-          {article.author?.name && date && <span aria-hidden="true">·</span>}
-          {date && <span className="text-[var(--fg-soft)]">{date}</span>}
         </p>
       )}
     </Link>

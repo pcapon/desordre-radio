@@ -73,20 +73,24 @@ function ReplayDetail() {
         </div>
 
         <div className="min-w-0">
-          {replay.show?.slug && (
-            <Link
-              to="/emissions/$slug"
-              params={{ slug: replay.show.slug }}
-              className="eyebrow mb-3 no-underline hover:text-[var(--hi)]"
-            >
-              {replay.show.title}
-            </Link>
-          )}
-          <h1 className="display-title mb-6 text-[clamp(2.6rem,5.5vw,5rem)]">
+          <h1 className="display-title mb-6 text-[clamp(3.5rem,8vw,8rem)]">
             {replay.title}
           </h1>
 
-          <dl className="mb-8 flex flex-wrap gap-x-8 gap-y-2 border-y border-dashed border-[var(--line)] py-3 text-sm text-[var(--fg-soft)]">
+          <dl className="mb-8 flex flex-wrap gap-x-8 gap-y-2 text-base text-[var(--fg-soft)]">
+            {replay.show?.slug && (
+              <div className="flex gap-2">
+                <dt>{m.replay_show_label()}</dt>
+                <dd className="m-0">
+                  <Link
+                    to="/emissions/$slug"
+                    params={{ slug: replay.show.slug }}
+                  >
+                    {replay.show.title}
+                  </Link>
+                </dd>
+              </div>
+            )}
             {date && (
               <div className="flex gap-2">
                 <dt>{m.replay_aired_label()}</dt>

@@ -8,8 +8,6 @@
   "nav_blog": "Blog",
   "nav_about": "About",
   "header_home_label": "Désordre Radio, home",
-  "header_listening": "Listening",
-  "header_not_listening": "Not listening",
   "header_menu_open": "Open menu",
   "header_menu_close": "Close menu",
   "lang_label": "Language",
@@ -32,7 +30,6 @@
   "social_soundcloud": "Désordre Radio on SoundCloud",
   "listen_live": "Listen live",
   "stop_live": "Stop the live stream",
-  "not_found_eyebrow": "Error 404",
   "not_found_title": "Off frequency",
   "not_found_text": "This page doesn’t exist or has moved. The live stream keeps going.",
   "not_found_back": "Back to home",
@@ -83,7 +80,7 @@
   "replay_not_found_title": "Replay not found",
   "replay_not_found_text": "This replay doesn’t exist or is no longer available.",
   "replay_back": "Back to replays",
-  "replay_intro": "Shows that have already aired.",
+  "replay_intro": "Every show already aired, newest first. Search by title or by air date.",
   "replay_search": "Search replays…",
   "replay_empty": "No replays published yet.",
   "replay_no_match": "No replay matches “{query}”.",
@@ -120,5 +117,8 @@
   "player_mute_title": "Mute (M)",
   "player_unmute_title": "Unmute (M)",
   "player_volume": "Volume",
-  "player_soundcloud_title": "SoundCloud player"
+  "player_soundcloud_title": "SoundCloud player",
+  "replay_show_label": "Show",
+  "article_category": "Section",
+  "not_found_eyebrow": "Error 404"
 }
