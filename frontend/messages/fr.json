@@ -8,8 +8,6 @@
   "nav_blog": "Blog",
   "nav_about": "À propos",
   "header_home_label": "Désordre Radio, accueil",
-  "header_listening": "En écoute",
-  "header_not_listening": "Hors écoute",
   "header_menu_open": "Ouvrir le menu",
   "header_menu_close": "Fermer le menu",
   "lang_label": "Langue",
@@ -32,7 +30,6 @@
   "social_soundcloud": "Désordre Radio sur SoundCloud",
   "listen_live": "Écouter le direct",
   "stop_live": "Couper le direct",
-  "not_found_eyebrow": "Erreur 404",
   "not_found_title": "Hors fréquence",
   "not_found_text": "Cette page n’existe pas ou a été déplacée. Le direct, lui, continue.",
   "not_found_back": "Retour à l’accueil",
@@ -83,7 +80,7 @@
   "replay_not_found_title": "Replay introuvable",
   "replay_not_found_text": "Ce replay n’existe pas ou n’est plus disponible.",
   "replay_back": "Retour au replay",
-  "replay_intro": "Les émissions déjà diffusées.",
+  "replay_intro": "Les émissions déjà diffusées, de la plus récente à la plus ancienne. Cherchez par titre ou par date de diffusion.",
   "replay_search": "Chercher un replay…",
   "replay_empty": "Aucun replay publié pour le moment.",
   "replay_no_match": "Aucun replay ne correspond à « {query} ».",
@@ -120,5 +117,8 @@
   "player_mute_title": "Couper le son (M)",
   "player_unmute_title": "Réactiver le son (M)",
   "player_volume": "Volume",
-  "player_soundcloud_title": "Lecteur SoundCloud"
+  "player_soundcloud_title": "Lecteur SoundCloud",
+  "replay_show_label": "Émission",
+  "article_category": "Rubrique",
+  "not_found_eyebrow": "Erreur 404"
 }

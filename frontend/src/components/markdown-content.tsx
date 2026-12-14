@@ -17,7 +17,7 @@ const styles = {
   th: 'border border-[var(--line)] p-2 text-left',
   td: 'border border-[var(--line)] p-2',
   img: 'aspect-square w-full object-cover',
-  hr: 'border-0 border-t border-dashed border-[var(--line)]',
+  hr: 'border-0 border-t border-[var(--line)]',
 }
 
 export function MarkdownContent({

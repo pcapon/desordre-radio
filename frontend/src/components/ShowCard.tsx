@@ -26,23 +26,23 @@ export function ShowCard({ show, seed = 0 }: { show: TShow; seed?: number }) {
         />
       </div>
       <h3 className={cardStyles.title}>{show.title}</h3>
+      {show.host && (
+        <p className={cardStyles.meta}>{m.show_with({ host: show.host })}</p>
+      )}
       {rendezVous.length > 0 && (
-        <p className="eyebrow mb-2">{rendezVous.join(' / ')}</p>
+        <p className={cardStyles.meta}>{rendezVous.join(' / ')}</p>
       )}
       {show.description && (
-        <p className="line-clamp-3 text-[0.95rem] leading-relaxed text-[var(--fg-soft)]">
+        <p className={`${cardStyles.excerpt} line-clamp-3`}>
           {show.description}
         </p>
       )}
-      <div className="mt-auto pt-3 text-sm">
-        {show.host && <p className="m-0">{m.show_with({ host: show.host })}</p>}
-        {lastAired && (
-          <p className="m-0 mt-1 text-[var(--fg-soft)]">
-            {m.show_last_aired({ date: lastAired })}
-          </p>
-        )}
-        <NextSlot show={show} />
-      </div>
+      {lastAired && (
+        <p className="m-0 mt-3 text-sm text-[var(--fg-soft)]">
+          {m.show_last_aired({ date: lastAired })}
+        </p>
+      )}
+      <NextSlot show={show} />
     </Link>
   )
 }

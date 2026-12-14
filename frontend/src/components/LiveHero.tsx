@@ -20,13 +20,14 @@ export function LiveHero() {
           player.isLive ? player.toggle() : player.play(LIVE_TRACK)
         }
         className={styles.tuneIn}
+        data-active={liveActive}
       >
         {isLoading ? (
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loader2 className={`${styles.icon} animate-spin`} />
         ) : liveActive ? (
-          <Pause className="h-5 w-5" />
+          <Pause className={styles.icon} fill="currentColor" strokeWidth={0} />
         ) : (
-          <Play className="h-5 w-5" />
+          <Play className={styles.icon} fill="currentColor" strokeWidth={0} />
         )}
         {liveActive ? m.stop_live() : m.listen_live()}
       </button>

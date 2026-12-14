@@ -39,7 +39,7 @@
 @keyframes wm-enter {
   from {
     opacity: 0;
-    filter: blur(8px);
+    filter: blur(8px); /* deslop-keep: the wordmark's entrance, kept on request */
   }
 }
 

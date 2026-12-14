@@ -66,10 +66,7 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.04em; /* deslop-keep: opens up the caps */
-  text-transform: uppercase; /* deslop-keep: brand, short labels in caps */
+  font-size: 0.8rem;
   color: var(--dock-soft);
 }
 
@@ -242,34 +239,25 @@ a.title:hover {
   gap: 1rem;
 }
 
-/* "◉ LIVE" badge: outlined when the live stream is not playing, filled (the
-   dock colours inverted) while it is. A state indicator, not a decoration. */
+/* "◉ Direct": back to the live stream. The ring's dot turns "on air" red
+   while the live stream plays (a state, not a decoration). */
 .liveBtn {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  height: 36px;
-  padding: 0 0.8rem;
-  border: 1px solid color-mix(in oklab, var(--dock-fg) 35%, transparent);
+  gap: 0.5rem;
+  height: 44px;
+  padding: 0;
+  border: 0;
   background: none;
-  color: var(--dock-fg);
+  color: var(--dock-soft);
   font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.06em; /* deslop-keep: opens up the caps */
-  text-transform: uppercase; /* deslop-keep: brand, short labels in caps */
+  font-size: 1rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 180ms ease, color 180ms ease,
-    border-color 180ms ease;
 
-  &:hover {
-    border-color: var(--dock-fg);
-  }
-
+  &:hover,
   &[data-active="true"] {
-    border-color: var(--dock-fg);
-    background: var(--dock-fg);
-    color: var(--dock);
+    color: var(--dock-fg);
   }
 }
 
@@ -495,10 +483,6 @@ a.title:hover {
   }
   .right {
     gap: 0.4rem;
-  }
-  .liveBtn {
-    height: 32px;
-    padding: 0 0.55rem;
   }
 }
 

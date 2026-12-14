@@ -72,20 +72,20 @@ function ReplayPage() {
 
   return (
     <main className="page-wrap pb-16 pt-10 sm:pt-16">
-      <header className="mb-10 grid gap-6 lg:grid-cols-[1fr_minmax(0,28rem)] lg:items-end">
+      <header className="page-head">
         <h1 className="section-title">Replay</h1>
-        <p className="m-0 text-lg leading-snug text-[var(--fg-soft)]">
+        <p>
           {m.replay_intro()}
         </p>
       </header>
 
-      <div className="mb-10 max-w-xl">
+      <div className="mb-12 max-w-xl">
         <Search placeholder={m.replay_search()} />
         <ReplayFilters date={date} time={time} />
       </div>
 
       {replays.length === 0 ? (
-        <div className="border-t border-dashed border-[var(--line)] py-10">
+        <div className="py-10">
           <h2 className="display-title mb-3 text-3xl">{m.no_results()}</h2>
           <p className="demo-muted">
             {emptyMessage({ query, date, time })}
@@ -93,9 +93,7 @@ function ReplayPage() {
         </div>
       ) : (
         <>
-          <div className="border-t border-dashed border-[var(--line)]">
-            <ReplayList replays={replays} />
-          </div>
+          <ReplayList replays={replays} />
           {pageCount > 1 && (
             <div className="mt-10">
               <Pagination pageCount={pageCount} />

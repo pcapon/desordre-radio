@@ -22,6 +22,8 @@ export function ReplayList({
   const player = usePlayer()
   const previewRef = useRef<HTMLDivElement>(null)
   const [hovered, setHovered] = useState<TReplay | null>(null)
+  // A replay without its own cover shows its show's.
+  const previewUrl = hovered?.cover?.url ?? hovered?.show?.cover?.url
 
   const onMove = (e: React.MouseEvent) => {
     const el = previewRef.current
@@ -57,7 +59,7 @@ export function ReplayList({
                   {date}
                   {time && <span className={styles.time}>{time}</span>}
                 </span>
-                <span className="min-w-0">
+                <span className={styles.main}>
                   {!hideShow && replay.show?.title && (
                     <span className={styles.show}>{replay.show.title}</span>
                   )}
@@ -74,14 +76,14 @@ export function ReplayList({
       <div
         ref={previewRef}
         className={styles.preview}
-        data-visible={Boolean(hovered?.cover?.url)}
+        data-visible={Boolean(previewUrl)}
         aria-hidden="true"
       >
-        {hovered?.cover?.url && (
+        {hovered && previewUrl && (
           // Keyed so each newly hovered replay replays the settle animation.
           <SlicedImage
             key={hovered.documentId}
-            src={hovered.cover.url}
+            src={previewUrl}
             mode="intro"
             slices={4}
             className="h-full"

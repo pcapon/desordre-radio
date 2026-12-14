@@ -7,34 +7,29 @@ export default function Footer() {
 
   return (
     <footer className={styles.footer}>
-      <div className={`page-wrap ${styles.grid}`}>
-        <nav className={styles.col} aria-label={m.footer_nav_label()}>
+      <div className={`page-wrap ${styles.inner}`}>
+        <nav className={styles.nav} aria-label={m.footer_nav_label()}>
           <Link to="/">{m.footer_live()}</Link>
           <Link to="/emissions">{m.footer_shows()}</Link>
           <Link to="/replays">{m.footer_replay()}</Link>
           <Link to="/blog">{m.footer_blog()}</Link>
           <Link to="/about">{m.nav_about()}</Link>
         </nav>
-        <div>
-          <p className={styles.statement}>
-            {m.footer_statement()}
-          </p>
-        </div>
-      </div>
-      <div className={`page-wrap ${styles.base}`}>
-        <span>&copy; {year} Désordre Radio</span>
-        <span>
-          {m.footer_credit()}{' '}
-          <a
-            href="https://portfolio.pierre-capon.fr/"
-            target="_blank"
-            rel="noopener"
-            className={styles.credit}
-          >
-            Pierre Capon
-          </a>
-        </span>
-        <span>{m.footer_tagline()}</span>
+        <p className={styles.base}>
+          <span>
+            &copy; {year} Désordre Radio, {m.footer_tagline().toLowerCase()}
+          </span>
+          <span>
+            {m.footer_credit()}{' '}
+            <a
+              href="https://portfolio.pierre-capon.fr/"
+              target="_blank"
+              rel="noopener"
+            >
+              Pierre Capon
+            </a>
+          </span>
+        </p>
       </div>
     </footer>
   )

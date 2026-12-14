@@ -15,10 +15,15 @@ Rules that follow from it:
 - One brand colour, signal orange `#f9461c`: the page background by day, the
   only accent at night.
 - `--radius: 0`. Exceptions: inline `code` (4px), round status dots.
-- Controls have no fill and no border: uppercase text + icon, hover changes
-  the colour.
-- Sections and rows are separated by `1px dashed var(--line)`.
-- No glass, gradients on surfaces, emoji or decorative icons.
+- Headlines are poster lettering: Anybody squeezed to 62% width, set big
+  and tight. Everything else is plain sentence case; no uppercase labels.
+- Controls have no fill and no border: text + icon, hover changes the
+  colour.
+- Rules are `1px dashed var(--line)`, and only where they separate
+  something: between replay list rows. No rule under titles, in the
+  footer, around `dl`s or between page sections.
+- No glass, gradients on surfaces, emoji or decorative icons. The only
+  shadow is the floating player's halo.
 - Disorder shows up on entrance or hover, settles fast, and has a
   `prefers-reduced-motion` fallback.
 
@@ -94,27 +99,31 @@ Google Fonts, loaded in `styles.css`.
 
 | Family | Variable | Use |
 |---|---|---|
-| Anybody (variable) | `--font-display` | Titles, footer statement, "radio" |
+| Anybody (variable) | `--font-display` + `--display-stretch` (62%) + `--display-weight` (560) | Titles, card and list titles, tune-in button, footer links; "radio" in the logo at normal width |
 | Geist 500 | (direct) | Wordmark letters only |
 | Schibsted Grotesk | `--font-sans` | Body, nav, buttons, dates and times |
 | system monospace | `--font-mono` | Real code only |
 
 | Style | Size | Weight | Tracking | Leading |
 |---|---|---|---|---|
-| `.section-title` | `clamp(2.5rem, 6vw, 5.5rem)` | 500 | 0 | 0.9 |
-| Card / list title | `clamp(1.4rem, 2.6vw, 2.4rem)` | 500 | 0 | 1.02 |
-| Prose h2 / h3 | 2rem / 1.4rem | 500 | 0 | 1.05 |
+| `.section-title` | `clamp(3.75rem, 11vw, 10.5rem)` | 560, condensed | 0 | 0.82 |
+| Detail page h1 | `clamp(3.5rem, 8–9vw, 8–9rem)` | 560, condensed | 0 | 0.88 |
+| Card title | `clamp(2rem, 3vw, 2.75rem)` | 560, condensed | 0 | 0.88 |
+| Replay row title | `clamp(2rem, 4.2vw, 4rem)` | 560, condensed | 0 | 0.9 |
+| Prose h2 / h3 | 2.6rem / 1.75rem | 560, condensed | 0 | 0.95 |
 | Prose body | 1.075rem | 400 | 0 | 1.7 |
-| Nav, buttons | 0.9–1.05rem | 500 | +0.04em, uppercase | 1 |
-| `.eyebrow` | 0.72rem | 500 | +0.04em, uppercase | |
-| Dates, times, durations | 0.75–0.9rem | 400 | 0, `tabular-nums` | |
+| Nav, buttons, theme, language | 1–1.05rem | 500 | 0, sentence case | 1 |
+| `.eyebrow` | 0.9rem | 400 | 0, sentence case | |
+| Dates, times, durations | 0.875–0.95rem | 400 | 0, `tabular-nums` | |
 
 - No negative letter-spacing, except the wordmark/logo (−0.075em, the hero
   size calc depends on it).
-- Display type is large with tight leading; labels are small, uppercase
-  (+0.04em), `--fg-soft`.
-- Use an `.eyebrow` only when it says something the title doesn't (a
-  category, an air time, "Erreur 404"), not as a page-type label.
+- Display type is very large, condensed, with tight leading; labels are
+  small, sentence case, `--fg-soft`. The contrast between the two is the
+  whole hierarchy.
+- No label above a heading. Facts it would carry (category, show, error
+  show) go after the title: in the meta line or the `dl`. Exception: the
+  404 page's "Erreur 404" label.
 - Dates, times and durations use the body font with `tabular-nums`; no
   monospace outside real code.
 - Long text: `.prose-editorial` inside `.read-measure` (720px).
@@ -130,29 +139,43 @@ Google Fonts, loaded in `styles.css`.
 - Header: sticky, solid `--bg`, `--header-height` 4rem.
 - Player: floating card, `--player-card` 84px (68px ≤ 860px); the body
   reserves `--player-height` at the bottom.
-- Breakpoints: 640, 768, 860 (player compacts), 900 (footer columns), 1100
-  (burger below), 1101–1360 (clock and status hidden).
+- List pages open with `.page-head`: the title on the left, the intro on
+  the right with its last line on the title's baseline (stacked under
+  900px).
+- `.section-head`: the title, its "all …" link on the right, aligned to the
+  title's foot.
+- Show and article grids: 1 / 2 (640px) / 3 (1024px) equal columns.
+- Breakpoints: 640, 768, 860 (player compacts), 900 (page-head row), 1100 (burger below), 1101–1240 (clock hidden).
 - Every image is square (1:1): cards, covers, the replay hover preview,
   images inside articles. The article cover is capped at 720px wide.
 - Replay row: `9rem 1fr 5rem` (date / title / duration).
 
 ## Components
 
-- **Header**: uppercase links in `--fg-soft`; the active one gets a `●` in
-  `--hi` hung to its left (the word doesn't move). Right side: clock,
-  listening status, theme, language, socials. Burger under 1100px.
+- **Header**: sentence-case links in `--fg-soft`; the active one gets a `●`
+  in `--hi` hung to its left (the word doesn't move). Right side: clock,
+  theme, language, socials. Burger under 1100px; the panel's links are set
+  in condensed display type.
+- **Home hero**: the wordmark across the page, the "Écouter le direct"
+  button centred under it, set as a condensed headline.
 - **Player**: play/pause, cover + title, spectrum (live) or seek bar
-  (replay), LIVE badge, volume fader on hover. Under 860px: no meter, seek or
-  fader; a 2px progress line for replays.
+  (replay), "◉ Direct" as plain text (the dot turns red while live plays),
+  volume fader on hover. Under 860px: no meter, seek or fader; a 2px
+  progress line for replays.
 - **Sliders**: 2px track, square 10px thumb.
 - **Buttons** (`.demo-button`): text + icon, `--hi` on hover, 35% when
   disabled. Icon buttons have a 44px hit area.
 - **Show / article card**: whole card is the link, square `SlicedImage`,
-  Anybody title.
-- **Replay list**: dashed rows, date and time, show name, large title that turns
-  `--hi` on hover; on desktop the cover follows the cursor.
+  condensed title that turns `--hi` on hover, then plain meta lines (host,
+  slot / category, author, date) and a 3-line excerpt.
+- **Replay list**: dashed rows, date and time, large condensed title
+  centred in the row with the show name hung above it (so rows without a
+  show look the same), turns `--hi` on hover; on desktop the cover (or,
+  without one, its show's) follows the cursor. No rule above the first
+  row.
 - **Inputs**: underline only.
-- **Footer**: `--frame` colours, statement, link columns, dashed base row.
+- **Footer**: `--frame` colours, the pages as a row of condensed display
+  links, then one small line (©, tagline, credit).
 - Icons: lucide-react only, `currentColor`. `●` (U+25CF) marks
   active / current / live.
 
@@ -193,9 +216,10 @@ RGB-split overlay (`#chromatic-aberration`) and a 1px seam. Images are zoomed
 
 `frontend` is checked with the [ai-deslop](https://github.com/elmir-mammadli/ai-deslop)
 audit script (`python3 audit.py src messages`); it must report `fix: 0`.
-Deliberate exceptions carry a `/* deslop-keep: reason */` comment: uppercase
-labels, the Geist logo face and its tracking, the round live dot, monospace
-for real code, the player clock format.
+Deliberate exceptions carry a `/* deslop-keep: reason */` comment: the Geist
+logo face and its tracking, the round live dot, monospace for real code,
+the floating player's shadow and glow, the blur entrances (wordmark, logo,
+tune-in button).
 
 ## Copy
 
@@ -205,6 +229,7 @@ for real code, the player clock format.
   "experience", no invented numbers.
 - Don't describe the player in every intro: it's explained once, on
   À propos.
-- Statement: "Électronique, expérimental. Un flux continu, 24 h/24, sans
-  ordre de passage." Tagline: "Webradio indépendante".
+- Tagline (footer): "Webradio indépendante". The statement
+  (`footer_statement`, "Électronique, expérimental…") is not shown
+  anywhere at the moment.
 - Never use the word "techno" in site copy.

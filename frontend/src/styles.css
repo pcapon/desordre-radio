@@ -38,8 +38,14 @@
   --split-c: #a51c00;
 
   --font-display: "Anybody", "Helvetica Neue", sans-serif;
+  /* Display type is Anybody squeezed on its width axis: tall, tight,
+     poster lettering. */
+  --display-stretch: 62%;
+  --display-weight: 560;
   --header-height: 4rem;
   --live: #ff3b2f; /* "on air" red, used only while the live stream plays */
+  /* Floating player: card height + gap around it. --player-height is the
+     space reserved at the bottom of the page (card + gap above and below). */
   /* Floating player: card height + gap around it. --player-height is the
      space reserved at the bottom of the page (card + gap above and below). */
   --player-card: 84px;
@@ -47,7 +53,7 @@
   --player-height: calc(var(--player-card) + 2 * var(--player-gap));
   /* Halo under the floating player: a soft drop shadow by day... */
   --dock-glow: 0 24px 48px -16px rgb(26 9 4 / 0.55),
-    0 2px 6px rgb(26 9 4 / 0.18);
+    0 2px 6px rgb(26 9 4 / 0.18); /* deslop-keep: the floating player's elevation, asked for */
   --radius: 0;
 
   /* Legacy names still used by blog/blocks markup. */
@@ -81,7 +87,7 @@
   --dock-live: #ffffff; /* the red "on air" dot would vanish on orange */
   /* ...and an orange glow by night, like a lit sign on a black wall. */
   --dock-glow: 0 0 56px -6px rgb(249 70 28 / 0.55),
-    0 20px 40px -12px rgb(0 0 0 / 0.8);
+    0 20px 40px -12px rgb(0 0 0 / 0.8); /* deslop-keep: the floating player's halo, asked for */
   --split-a: #f9461c;
   --split-b: #a51c00;
   --split-c: #4a0c00;
@@ -101,9 +107,9 @@
     --dock-fg: #1a0904;
     --dock-soft: #6b1806;
     --dock-live: #ffffff; /* the red "on air" dot would vanish on orange */
-  /* ...and an orange glow by night, like a lit sign on a black wall. */
-  --dock-glow: 0 0 56px -6px rgb(249 70 28 / 0.55),
-    0 20px 40px -12px rgb(0 0 0 / 0.8);
+    /* ...and an orange glow by night, like a lit sign on a black wall. */
+    --dock-glow: 0 0 56px -6px rgb(249 70 28 / 0.55),
+      0 20px 40px -12px rgb(0 0 0 / 0.8); /* deslop-keep: the floating player's halo, asked for */
     --split-a: #f9461c;
     --split-b: #a51c00;
     --split-c: #4a0c00;
@@ -210,55 +216,69 @@
 
   .display-title {
     font-family: var(--font-display);
-    font-weight: 500;
-    line-height: 0.95;
+    font-stretch: var(--display-stretch);
+    font-weight: var(--display-weight);
+    line-height: 0.88;
   }
 
-  /* Small uppercase labels, used as column heads. */
+  /* Small label (a category, an error code): plain sentence case. */
   .eyebrow {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.04em; /* deslop-keep: opens up the caps */
-    text-transform: uppercase; /* deslop-keep: brand, short labels in caps */
+    font-size: 0.9rem;
     color: var(--fg-soft);
   }
 
+  /* Section title, its "all …" link on the right, aligned to the title's
+     foot. */
   .section-head {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     gap: 1rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px dashed var(--line);
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
   }
 
   .section-title {
     font-family: var(--font-display);
+    font-stretch: var(--display-stretch);
     margin: 0;
-    font-size: clamp(2.5rem, 6vw, 5.5rem);
-    font-weight: 500;
-    line-height: 0.9;
+    font-size: clamp(3.75rem, 11vw, 10.5rem);
+    font-weight: var(--display-weight);
+    line-height: 0.82;
     color: var(--fg);
   }
 
-  .section-title sup {
-    margin-left: 0.35rem;
-    font-size: 0.8rem;
-    font-weight: 400;
-    vertical-align: top;
-    color: var(--fg-soft);
-  }
-
   .section-link {
-    font-size: 0.85rem;
-    font-weight: 500;
+    font-size: 1rem;
     white-space: nowrap;
     text-decoration: underline;
     text-underline-offset: 4px;
   }
+
+  /* List pages: the title on the left, the intro on the right, the
+     intro's last line on the title's baseline (stacked under 900px). */
+  .page-head {
+    display: grid;
+    gap: 1.25rem;
+    margin-bottom: clamp(3rem, 7vw, 6rem);
+
+    & > p {
+      margin: 0;
+      max-width: 30ch;
+      font-size: 1.25rem;
+      line-height: 1.35;
+    }
+
+    @media (min-width: 900px) {
+      display: flex;
+      justify-content: space-between;
+      align-items: last baseline;
+      gap: 2rem;
+    }
+  }
+
 
   /* ------------------------------------------------------------------ */
   /* Shared bits used across pages (blog, replay, blocks, 404)           */
@@ -266,8 +286,8 @@
   /* *.module.css files.                                                 */
   /* ------------------------------------------------------------------ */
 
-  /* Buttons are bare text + icon (no fill, no rounding): uppercase label,
-     accent colour on hover. */
+  /* Buttons are bare text + icon (no fill, no rounding), accent colour on
+     hover. */
   .demo-button {
     display: inline-flex;
     align-items: center;
@@ -277,11 +297,10 @@
     color: var(--fg);
     padding: 0.25rem 0;
     font: inherit;
-    font-size: 0.9rem;
+    font-size: 1rem;
     font-weight: 500;
-    letter-spacing: 0.04em; /* deslop-keep: opens up the caps */
-    text-transform: uppercase; /* deslop-keep: brand, short labels in caps */
-    text-decoration: none;
+    text-decoration: underline;
+    text-underline-offset: 4px;
     line-height: 1;
     cursor: pointer;
   }
@@ -343,19 +362,20 @@
   .prose-editorial h2,
   .prose-editorial h3 {
     font-family: var(--font-display);
-    font-weight: 500;
-    line-height: 1.05;
+    font-stretch: var(--display-stretch);
+    font-weight: var(--display-weight);
+    line-height: 0.95;
     color: var(--fg);
   }
 
   .prose-editorial h1,
   .prose-editorial h2 {
-    font-size: 2rem;
+    font-size: 2.6rem;
     margin-top: 2em;
   }
 
   .prose-editorial h3 {
-    font-size: 1.4rem;
+    font-size: 1.75rem;
     margin-top: 1.6em;
   }
 
