@@ -26,11 +26,11 @@
 
 .title {
   font-family: var(--font-display);
-  font-stretch: var(--display-stretch);
   margin: 0.9rem 0 0.6rem;
-  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
   font-weight: var(--display-weight);
-  line-height: 0.88;
+  -webkit-text-stroke: var(--display-stroke) currentColor;
+  line-height: 1.05;
   transition: color 180ms ease;
 
   .card:is(:hover, :focus-visible) & {

@@ -11,7 +11,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 1.5rem;
-  width: min(1120px, calc(100% - 2 * var(--player-gap)));
+  width: min(70rem, calc(100% - 2 * var(--player-gap)));
   height: var(--player-card);
   padding: 0 1.25rem 0 0.75rem;
   background: var(--dock);
@@ -37,8 +37,8 @@
 
 .art {
   position: relative;
-  height: 56px;
-  width: 56px;
+  height: 3.5rem;
+  width: 3.5rem;
   flex-shrink: 0;
   overflow: hidden;
 
@@ -155,8 +155,8 @@ a.title:hover {
 
 .play {
   display: inline-flex;
-  height: 60px;
-  width: 60px;
+  height: 3.75rem;
+  width: 3.75rem;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
@@ -179,7 +179,7 @@ a.title:hover {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  width: clamp(180px, 24vw, 340px);
+  width: clamp(11.25rem, 24vw, 21.25rem);
 }
 
 .time {
@@ -200,8 +200,8 @@ a.title:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 26px;
-  width: clamp(140px, 20vw, 260px);
+  height: 1.625rem;
+  width: clamp(8.75rem, 20vw, 16.25rem);
 
   & span {
     height: 100%;
@@ -245,7 +245,7 @@ a.title:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  height: 44px;
+  height: 2.75rem;
   padding: 0;
   border: 0;
   background: none;
@@ -265,8 +265,8 @@ a.title:hover {
    pulses while the live stream plays. */
 .liveRing {
   position: relative;
-  height: 16px;
-  width: 16px;
+  height: 1rem;
+  width: 1rem;
   flex-shrink: 0;
   border: 1.5px solid currentColor;
   border-radius: 999px; /* deslop-keep: round live dot */
@@ -329,8 +329,8 @@ a.title:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 140px;
+  width: 2.75rem;
+  height: 8.75rem;
   background: var(--dock);
   box-shadow: var(--dock-glow);
   opacity: 0;
@@ -360,7 +360,7 @@ a.title:hover {
 .range {
   --track: color-mix(in oklab, var(--dock-fg) 25%, transparent);
   --thumb: 10px;
-  height: 18px;
+  height: 1.125rem;
   margin: 0;
   appearance: none;
   background: transparent;
@@ -434,7 +434,7 @@ a.title:hover {
 /* The volume range is a horizontal range turned upright. */
 .volumeRange {
   flex: none;
-  width: 104px;
+  width: 6.5rem;
   transform: rotate(-90deg);
 }
 
@@ -468,12 +468,12 @@ a.title:hover {
     padding: 0 0.75rem 0 0.25rem;
   }
   .play {
-    height: 52px;
-    width: 52px;
+    height: 3.25rem;
+    width: 3.25rem;
   }
   .art {
-    height: 44px;
-    width: 44px;
+    height: 2.75rem;
+    width: 2.75rem;
   }
   .title {
     font-size: 1rem;

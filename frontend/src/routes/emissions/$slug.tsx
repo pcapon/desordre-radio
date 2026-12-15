@@ -95,7 +95,7 @@ function ShowDetail() {
         </div>
 
         <div className="min-w-0">
-          <h1 className="display-title mb-6 text-[clamp(3.5rem,8vw,8rem)]">
+          <h1 className="display-title mb-6 text-[clamp(2.75rem,6vw,6rem)]">
             {show.title}
           </h1>
 

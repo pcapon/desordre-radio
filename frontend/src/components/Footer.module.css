@@ -25,13 +25,17 @@
   flex-wrap: wrap;
   gap: 0.1em 0.5em;
   font-family: var(--font-display);
-  font-stretch: var(--display-stretch);
-  font-size: clamp(2.5rem, 7vw, 6rem);
+  /* Small enough that the five French labels ("Le direct … À propos", the
+     longer locale) hold one line on desktop. */
+  font-size: clamp(1.75rem, 3vw, 3rem);
   font-weight: var(--display-weight);
-  line-height: 0.9;
+  -webkit-text-stroke: var(--display-stroke) currentColor;
+  /* Room for capital accents (À) when the row wraps. */
+  line-height: 1.2;
 
   & a {
     text-decoration: none;
+    white-space: nowrap;
   }
 }
 
