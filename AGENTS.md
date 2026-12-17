@@ -158,6 +158,25 @@ configured in the AzuraCast UI.
   `applyAdminLayout` (bootstrap) writes labels, hints and rows into the
   content-manager configuration store and hides `airings` from the show form:
   edits made in "Configure the view" to these keys are reset at boot.
+- **Admin home dashboard**: 8 widgets registered with `app.widgets.register`
+  in `src/admin/app.tsx` `register()` (`bootstrap()` doesn't get `widgets`),
+  components in `src/admin/components/dashboard/` (`data.tsx` = one shared
+  fetch per endpoint, polled while mounted). Data: admin routes
+  `GET /azuracast/dashboard` (60 s) and `GET /azuracast/now-playing` (15 s),
+  `dashboard-route.ts`, with the pure parts in `dashboard.ts` (tested): next
+  7 days, gaps ≥ 1 h (autoDJ), shows whose last date is ≤ 14 days away or
+  that have none, audio shows' coming airings without a file, replays that
+  are unpublished or have no SoundCloud URL, the last 7 days' airings
+  (audio / `Rediffusions` / replay), and sync health (unlinked shows, deleted
+  or renamed playlists). Shows are read from their **draft** rows. AzuraCast
+  failures only empty the AzuraCast parts.
+- **Calendar page** (`/admin/radio-calendar`, menu link added in `register()`
+  with `app.addMenuLink`): `src/admin/pages/CalendarPage.tsx`, week view
+  (24 h grid, overlapping airings in lanes, airings past midnight cut in two,
+  "now" line) and month view, plus an agenda of the visible days; view and
+  date are in the URL. Data: `GET /azuracast/calendar?from&to` (station-local
+  days, ≤ 62), same draft rows as the dashboard. Colours are hashed from the
+  show's documentId. Clicking an airing opens the show.
 - `replays.ts` (cron every 5 min, `config/cron-tasks.ts`): for each `is_now`
   playlist slot of the schedule, creates a draft Replay for the matching show
   with `airedAt = slot start`, deduped on (show, airedAt). Drafts may omit the

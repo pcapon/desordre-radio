@@ -32,10 +32,15 @@ export function isEnabled(): boolean {
   return Boolean(url && station && key);
 }
 
-async function request<T>(method: string, path: string, body?: unknown, timeoutMs = 5000): Promise<T | null> {
-  const { url, station, key } = config();
+/** `path` is under the station (`/api/station/<station>`). */
+function request<T>(method: string, path: string, body?: unknown, timeoutMs = 5000): Promise<T | null> {
+  return call<T>(method, `/api/station/${config().station}${path}`, body, timeoutMs);
+}
+
+async function call<T>(method: string, apiPath: string, body?: unknown, timeoutMs = 5000): Promise<T | null> {
+  const { url, key } = config();
   const form = body instanceof FormData;
-  const res = await fetch(`${url}/api/station/${station}${path}`, {
+  const res = await fetch(`${url}${apiPath}`, {
     method,
     headers: {
       'X-API-Key': key,
@@ -48,7 +53,7 @@ async function request<T>(method: string, path: string, body?: unknown, timeoutM
   if (res.status === 404) return null;
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`${method} ${path.split('?')[0]} → HTTP ${res.status} ${text.slice(0, 200)}`);
+    throw new Error(`${method} ${apiPath.split('?')[0]} → HTTP ${res.status} ${text.slice(0, 200)}`);
   }
   const text = await res.text();
   return (text ? JSON.parse(text) : {}) as T;
@@ -100,6 +105,21 @@ export async function getStationTimeZone(): Promise<string> {
 
 export async function getSchedule(): Promise<Array<AzuraScheduleItem>> {
   return (await request<Array<AzuraScheduleItem>>('GET', '/schedule')) ?? [];
+}
+
+type NowPlayingSong = { title?: string; artist?: string; text?: string; art?: string };
+
+/** The parts of AzuraCast's NowPlaying payload the admin dashboard shows. */
+export type AzuraNowPlaying = {
+  listeners?: { current?: number; unique?: number };
+  live?: { is_live?: boolean; streamer_name?: string };
+  now_playing?: { song?: NowPlayingSong; playlist?: string; elapsed?: number; duration?: number; played_at?: number } | null;
+  playing_next?: { song?: NowPlayingSong; playlist?: string; played_at?: number } | null;
+  is_online?: boolean;
+};
+
+export function getNowPlaying(): Promise<AzuraNowPlaying | null> {
+  return call<AzuraNowPlaying>('GET', `/api/nowplaying/${config().station}`);
 }
 
 // ---- media files (airing audio, see media.ts) ---------------------------------------

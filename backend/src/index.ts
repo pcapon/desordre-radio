@@ -2,6 +2,7 @@ import type { Core } from '@strapi/strapi';
 import { reconcileShows, showSyncMiddleware } from './azuracast/shows';
 import { applyAdminLayout, registerScheduleFields } from './azuracast/admin-layout';
 import { airingAudioPreview, airingAudioStream, airingAudioUpload } from './azuracast/media';
+import { calendarRoute, dashboardRoute, nowPlayingRoute } from './azuracast/dashboard-route';
 
 /**
  * Content types the frontend may read without authentication.
@@ -71,6 +72,7 @@ export default {
 
     // Airing audio from the show calendar, relayed to/from AzuraCast: upload
     // and preview links for admins; the stream itself is checked by signature.
+    // Plus the admin home dashboard data.
     strapi.server.routes({
       type: 'admin',
       prefix: '/azuracast',
@@ -92,6 +94,25 @@ export default {
           path: '/airing-audio/:id/stream',
           handler: airingAudioStream(strapi),
           config: { auth: false },
+        },
+        // Admin home dashboard widgets (src/admin/components/dashboard/).
+        {
+          method: 'GET',
+          path: '/dashboard',
+          handler: dashboardRoute(strapi),
+          config: { policies: ['admin::isAuthenticatedAdmin'] },
+        },
+        {
+          method: 'GET',
+          path: '/now-playing',
+          handler: nowPlayingRoute(strapi),
+          config: { policies: ['admin::isAuthenticatedAdmin'] },
+        },
+        {
+          method: 'GET',
+          path: '/calendar',
+          handler: calendarRoute(strapi),
+          config: { policies: ['admin::isAuthenticatedAdmin'] },
         },
       ],
     } as unknown as Parameters<typeof strapi.server.routes>[0]);
