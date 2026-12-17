@@ -62,7 +62,7 @@ function ArticleReader() {
 
       <article className="mt-8">
         <header className="max-w-5xl">
-          <h1 className="display-title mb-8 text-[clamp(3.5rem,9vw,9rem)]">
+          <h1 className="display-title mb-8 text-[clamp(2.75rem,6.5vw,6.5rem)]">
             {article.title}
           </h1>
           {article.description && (
@@ -104,7 +104,7 @@ function ArticleReader() {
               src={article.cover.url}
               alt={article.cover.alternativeText || article.title}
               slices={8}
-              className="aspect-square w-full max-w-[720px]"
+              className="aspect-square w-full max-w-[45rem]"
             />
           </figure>
         )}

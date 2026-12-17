@@ -2,7 +2,21 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--bg);
+  /* Blur only, no tint or colour shift: over the plain page the bar is
+     invisible, content scrolling under it is blurred. */
+  background: transparent;
+  -webkit-backdrop-filter: blur(16px); /* deslop-keep: asked for */
+  backdrop-filter: blur(16px); /* deslop-keep: asked for */
+
+  /* Open burger menu: header and panel read as one solid sheet. */
+  &[data-menu-open="true"] {
+    background: var(--bg);
+  }
+
+  /* No backdrop-filter support: keep it opaque so text stays readable. */
+  @supports not (backdrop-filter: blur(1px)) {
+    background: var(--bg);
+  }
 }
 
 .nav {
@@ -319,10 +333,10 @@
 
   .link {
     font-family: var(--font-display);
-    font-stretch: var(--display-stretch);
-    font-size: clamp(2.75rem, 11vw, 4.5rem);
+    font-size: clamp(2rem, 8vw, 3.25rem);
     font-weight: var(--display-weight);
-    line-height: 0.95;
+    -webkit-text-stroke: var(--display-stroke) currentColor;
+    line-height: 1.05;
     color: var(--fg);
   }
 

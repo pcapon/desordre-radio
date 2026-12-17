@@ -5,11 +5,10 @@
   /* Full width, as in the size calc; shrink-to-fit would clip the last "e". */
   align-self: stretch;
   margin: 0 0 0 -0.04em;
-  /* Geist's tight neutral shapes carry the split layers better. */
-  font-family: "Geist", var(--font-display); /* deslop-keep: logo face */
-  font-size: calc(min(100vw - 2rem, 1600px) / 3.74);
-  font-weight: 500;
-  letter-spacing: -0.075em; /* deslop-keep: wordmark; the size calc above depends on it */
+  font-family: var(--font-sans);
+  font-size: calc(min(100vw - 2rem, 100rem) / 3.8);
+  font-weight: 400;
+  letter-spacing: -0.04em; /* deslop-keep: wordmark; the size calc above depends on it */
   line-height: 0.78;
   color: var(--wm);
   white-space: nowrap;
@@ -32,7 +31,7 @@
   }
 
   @media (min-width: 768px) {
-    font-size: calc(min(100vw - 3rem, 1600px) / 3.74);
+    font-size: calc(min(100vw - 3rem, 100rem) / 3.8);
   }
 }
 
@@ -56,10 +55,10 @@
 /* The wordmark at logo size: same face, spacing and split letters. */
 .logoMark {
   display: inline-block;
-  font-family: "Geist", var(--font-display); /* deslop-keep: logo face */
+  font-family: var(--font-sans);
   font-size: 2rem;
-  font-weight: 500;
-  letter-spacing: -0.075em; /* deslop-keep: logo, same as the wordmark */
+  font-weight: 400;
+  letter-spacing: -0.04em; /* deslop-keep: logo, same as the wordmark */
   line-height: 1;
   white-space: nowrap;
   padding-left: 0.08em;
@@ -72,6 +71,9 @@
 .logoSuffix {
   margin-left: 0.28em;
   font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  -webkit-text-stroke: var(--display-stroke) currentColor;
+  letter-spacing: 0;
 }
 
 .glitch {
